@@ -1,7 +1,8 @@
 class LayoutEngine {
   constructor(options = {}) {
     this.maxWidth = options.maxWidth || 80;
-    this.padding = 2;
+    this.horizontalGap = 10;
+    this.verticalGap = 3;
   }
 
   layout(tables) {
@@ -9,15 +10,8 @@ class LayoutEngine {
       return [];
     }
 
-    const tableWidths = new Map();
-    for (const table of tables) {
-      tableWidths.set(table.name, this.calculateTableWidth(table));
-    }
-
-    const adjacency = this.buildAdjacencyList(tables);
-    const sorted = this.topologicalSort(tables, adjacency);
-
-    const positions = this.packTables(tables, tableWidths, sorted, adjacency);
+    const layers = this.assignLayers(tables);
+    const positions = this.placeTables(tables, layers);
 
     return positions;
   }
@@ -25,149 +19,99 @@ class LayoutEngine {
   calculateTableWidth(table) {
     let maxLen = table.name.length;
     for (const col of table.columns) {
-      const colStr = `${col.name} ${col.type}`;
+      let colStr = col.name;
+      const isFK = table.foreignKeys.some(fk => fk.column === col.name);
+      if (isFK) {
+        colStr += ' (FK)';
+      }
       if (colStr.length > maxLen) {
         maxLen = colStr.length;
       }
     }
-    return maxLen + 4;
+    return Math.max(maxLen, 10);
   }
 
-  buildAdjacencyList(tables) {
-    const adjacency = new Map();
-    const reverseAdj = new Map();
-
-    for (const table of tables) {
-      adjacency.set(table.name, []);
-      reverseAdj.set(table.name, []);
-    }
+  assignLayers(tables) {
+    const incoming = new Map(tables.map(t => [t.name, []]));
+    const outgoing = new Map(tables.map(t => [t.name, []]));
 
     for (const table of tables) {
       for (const fk of table.foreignKeys) {
-        const targets = adjacency.get(table.name) || [];
-        targets.push(fk.references.table);
-        adjacency.set(table.name, targets);
-
-        const sources = reverseAdj.get(fk.references.table) || [];
-        sources.push(table.name);
-        reverseAdj.set(fk.references.table, sources);
+        outgoing.get(table.name).push(fk.references.table);
+        incoming.get(fk.references.table).push(table.name);
       }
     }
 
-    return { adjacency, reverseAdj };
-  }
+    const layers = new Map();
+    const placed = new Set();
+    let layer = 0;
 
-  topologicalSort(tables, { adjacency, reverseAdj }) {
-    const tableMap = new Map();
-    for (const table of tables) {
-      tableMap.set(table.name, table);
-    }
+    while (placed.size < tables.length) {
+      const currentLayer = [];
 
-    const indegree = new Map();
-    for (const table of tables) {
-      indegree.set(table.name, reverseAdj.get(table.name)?.length || 0);
-    }
-
-    const queue = [];
-    for (const [name, degree] of indegree) {
-      if (degree === 0) {
-        queue.push(name);
-      }
-    }
-
-    const result = [];
-    while (queue.length > 0) {
-      const current = queue.shift();
-      result.push(tableMap.get(current));
-
-      for (const neighbor of adjacency.get(current) || []) {
-        indegree.set(neighbor, indegree.get(neighbor) - 1);
-        if (indegree.get(neighbor) === 0) {
-          queue.push(neighbor);
+      for (const table of tables) {
+        if (placed.has(table.name)) continue;
+        const deps = incoming.get(table.name);
+        const allDepsPlaced = deps.every(d => placed.has(d));
+        if (allDepsPlaced) {
+          currentLayer.push(table.name);
         }
       }
-    }
 
-    return result;
-  }
-
-  packTables(tables, tableWidths, sorted, { adjacency }) {
-    const positions = new Map();
-    
-    if (tables.length === 0) {
-      return positions;
-    }
-
-    const maxTableWidth = Math.max(...Array.from(tableWidths.values()));
-    const minWidth = Math.max(maxTableWidth + this.padding, 20);
-
-    const tablesPerRow = Math.max(1, Math.floor((this.maxWidth + this.padding) / (minWidth + this.padding)));
-
-    const rows = [];
-    let currentRow = [];
-    let currentRowWidth = 0;
-
-    const dependencyMap = new Map();
-    for (const table of tables) {
-      dependencyMap.set(table.name, table.foreignKeys.map(fk => fk.references.table));
-    }
-
-    const remaining = [...tables];
-    const positioned = new Set();
-
-    let y = 0;
-    let x = 0;
-
-    while (remaining.length > 0) {
-      let placed = false;
-
-      for (let i = 0; i < remaining.length; i++) {
-        const table = remaining[i];
-        const width = tableWidths.get(table.name);
-
-        const deps = dependencyMap.get(table.name) || [];
-        const depsSatisfied = deps.every(dep => positioned.has(dep));
-
-        if (currentRow.length < tablesPerRow && currentRowWidth + width + this.padding <= this.maxWidth) {
-          positions.set(table.name, { x, y });
-          positioned.add(table.name);
-          currentRow.push(table);
-          currentRowWidth += width + this.padding;
-          x += width + this.padding;
-          remaining.splice(i, 1);
-          placed = true;
-          break;
-        } else if (currentRow.length > 0 && currentRow.length < tablesPerRow) {
-          const newWidth = width;
-          if (newWidth <= this.maxWidth - currentRowWidth - this.padding) {
-            positions.set(table.name, { x, y });
-            positioned.add(table.name);
-            currentRow.push(table);
-            currentRowWidth += width + this.padding;
-            x += width + this.padding;
-            remaining.splice(i, 1);
-            placed = true;
+      if (currentLayer.length === 0) {
+        for (const table of tables) {
+          if (!placed.has(table.name)) {
+            currentLayer.push(table.name);
             break;
           }
         }
       }
 
-      if (!placed && currentRow.length > 0) {
-        y += this.getMaxTableHeight(currentRow) + 3;
-        x = 0;
-        currentRow = [];
-        currentRowWidth = 0;
-      } else if (!placed && remaining.length > 0) {
-        const table = remaining.shift();
-        const width = tableWidths.get(table.name);
-        if (width > this.maxWidth) {
-          positions.set(table.name, { x: 0, y });
-        } else {
-          positions.set(table.name, { x: 0, y });
-        }
-        positioned.add(table.name);
-        y += this.getTableHeight(table) + 3;
+      for (const name of currentLayer) {
+        layers.set(name, layer);
+        placed.add(name);
       }
+
+      layer++;
+    }
+
+    return layers;
+  }
+
+  placeTables(tables, layers) {
+    const positions = new Map();
+    const tableWidths = new Map(tables.map(t => [t.name, this.calculateTableWidth(t)]));
+
+    const layerGroups = new Map();
+    for (const [name, layer] of layers) {
+      if (!layerGroups.has(layer)) {
+        layerGroups.set(layer, []);
+      }
+      layerGroups.get(layer).push(name);
+    }
+
+    const maxLayer = Math.max(...layers.values());
+    let currentY = 0;
+
+    for (let l = 0; l <= maxLayer; l++) {
+      const names = layerGroups.get(l) || [];
+      let currentX = 0;
+      let maxHeight = 0;
+
+      for (const name of names) {
+        const table = tables.find(t => t.name === name);
+        if (table) {
+          maxHeight = Math.max(maxHeight, this.getTableHeight(table));
+        }
+      }
+
+      for (const name of names) {
+        const width = tableWidths.get(name);
+        positions.set(name, { x: currentX, y: currentY });
+        currentX += width + this.horizontalGap;
+      }
+
+      currentY += maxHeight + this.verticalGap;
     }
 
     return positions;
@@ -175,10 +119,6 @@ class LayoutEngine {
 
   getTableHeight(table) {
     return 3 + table.columns.length + 1;
-  }
-
-  getMaxTableHeight(tables) {
-    return Math.max(...tables.map(t => this.getTableHeight(t)));
   }
 }
 
