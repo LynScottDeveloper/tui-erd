@@ -67,6 +67,7 @@ function parseTableBody(tableName, tableBody) {
       const fkMatch = trimmed.match(/FOREIGN\s+KEY\s*\(\s*([^)]+)\s*\)\s*REFERENCES\s+[`"']?(\w+)[`"']?\s*\(\s*([^)]+)\s*\)/i);
       if (fkMatch) {
         foreignKeyConstraints.push({
+          table: tableName,
           column: fkMatch[1].trim(),
           references: {
             table: fkMatch[2].trim(),
@@ -98,6 +99,7 @@ function parseTableBody(tableName, tableBody) {
       const refMatch = trimmed.match(/REFERENCES\s+[`"']?(\w+)[`"']?\s*\(\s*([^)]+)\s*\)/i);
       if (refMatch) {
         fkInfo = {
+          table: tableName,
           column: colName,
           references: {
             table: refMatch[1],
