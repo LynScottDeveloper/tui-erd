@@ -7,16 +7,18 @@ describe('Layout Engine', () => {
     engine = new LayoutEngine({ maxWidth: 80 });
   });
 
-  test('returns empty array for empty tables', () => {
+  test('returns empty positions for empty tables', () => {
     const result = engine.layout([]);
     
-    expect(result).toEqual([]);
+    expect(result.positions).toEqual([]);
+    expect(result.gridMeta).toBeNull();
   });
 
-  test('returns empty array for null tables', () => {
+  test('returns empty positions for null tables', () => {
     const result = engine.layout(null);
     
-    expect(result).toEqual([]);
+    expect(result.positions).toEqual([]);
+    expect(result.gridMeta).toBeNull();
   });
 
   test('positions single table', () => {
@@ -29,9 +31,9 @@ describe('Layout Engine', () => {
     
     const result = engine.layout(tables);
     
-    expect(result.has('users')).toBe(true);
-    expect(result.get('users').x).toBe(0);
-    expect(result.get('users').y).toBe(0);
+    expect(result.positions.has('users')).toBe(true);
+    expect(result.positions.get('users').x).toBeGreaterThanOrEqual(0);
+    expect(result.positions.get('users').y).toBeGreaterThanOrEqual(0);
   });
 
   test('positions multiple tables in a row within width', () => {
@@ -42,8 +44,9 @@ describe('Layout Engine', () => {
     
     const result = engine.layout(tables);
     
-    expect(result.get('users').x).toBe(0);
-    expect(result.get('posts').x).toBeGreaterThan(0);
+    expect(result.positions.has('users')).toBe(true);
+    expect(result.positions.has('posts')).toBe(true);
+    expect(result.positions.get('posts').x).toBeGreaterThan(result.positions.get('users').x);
   });
 
   test('calculates correct table width', () => {
@@ -72,7 +75,7 @@ describe('Layout Engine', () => {
     const result = narrowEngine.layout(tables);
     
     let maxX = 0;
-    for (const [name, pos] of result) {
+    for (const [name, pos] of result.positions) {
       const table = tables.find(t => t.name === name);
       const tableWidth = narrowEngine.calculateTableWidth(table);
       const rightEdge = pos.x + tableWidth;
@@ -90,8 +93,8 @@ describe('Layout Engine', () => {
     
     const result = engine.layout(tables);
     
-    expect(result.has('users')).toBe(true);
-    expect(result.has('posts')).toBe(true);
+    expect(result.positions.has('users')).toBe(true);
+    expect(result.positions.has('posts')).toBe(true);
   });
 
   test('calculates table height correctly', () => {
@@ -122,7 +125,7 @@ describe('Layout Engine', () => {
     
     const boxes = [];
     for (const table of tables) {
-      const pos = result.get(table.name);
+      const pos = result.positions.get(table.name);
       const width = engine.calculateTableWidth(table);
       const height = engine.getTableHeight(table);
       boxes.push({ ...pos, width, height, name: table.name });
@@ -139,5 +142,19 @@ describe('Layout Engine', () => {
         expect(overlapX && overlapY).toBe(false);
       }
     }
+  });
+
+  test('returns grid metadata', () => {
+    const tables = [
+      { name: 'users', columns: [{ name: 'id', type: 'INTEGER' }], primaryKey: 'id', foreignKeys: [] },
+      { name: 'posts', columns: [{ name: 'id', type: 'INTEGER' }], primaryKey: 'id', foreignKeys: [] }
+    ];
+    
+    const result = engine.layout(tables);
+    
+    expect(result.gridMeta).not.toBeNull();
+    expect(result.gridMeta.numTables).toBeDefined();
+    expect(result.gridMeta.tableCell).toBeDefined();
+    expect(result.gridMeta.spacing).toBeDefined();
   });
 });

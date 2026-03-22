@@ -71,14 +71,14 @@ function main() {
     maxWidth: config.maxWidth,
   });
 
-  const positions = layoutEngine.layout(ir.tables);
+  const { positions, gridMeta } = layoutEngine.layout(ir.tables);
 
   const renderer = new ERDRenderer({
     color: config.color,
     theme: config.theme,
   });
 
-  const output = renderer.render(ir.tables, positions);
+  const output = renderer.render(ir.tables, positions, gridMeta);
   console.log(output);
 }
 
