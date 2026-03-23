@@ -33,7 +33,7 @@
 ## 6. Testing
 
 - [x] 6.1 Test one-to-many notation renders correctly
-- [ ] 6.2 Test many-to-one notation renders correctly
-- [ ] 6.3 Test many-to-many notation renders correctly
-- [ ] 6.4 Test line collision avoidance
+- [x] 6.2 Test many-to-one notation renders correctly
+- [x] 6.3 Test many-to-many notation renders correctly
+- [x] 6.4 Test line collision avoidance
 - [x] 6.5 Run existing tests to ensure no regressions

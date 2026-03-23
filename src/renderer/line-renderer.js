@@ -4,6 +4,7 @@ class LineRenderer {
     this.charGrid = charGrid;
     this.tableBounds = tableBounds;
     this.tableData = tableData;
+    this.occupiedSegments = new Set();
   }
 
   place(x, y, ch, overwrite = false) {
@@ -13,38 +14,67 @@ class LineRenderer {
     if (this.tableBounds.has(`${x},${y}`)) {
       return;
     }
-    if (this.charGrid[y][x] === ' ' || overwrite) {
+
+    const current = this.charGrid[y][x];
+    const getPriority = (c) => {
+      if (c === ' ') return 0;
+      if (c === '-' || c === '|') return 1;
+      if (c === '+') return 2;
+      if (c === '*' || c === '>' || c === '<') return 3;
+      return 4; // Labels or other characters
+    };
+
+    if (overwrite || getPriority(ch) >= getPriority(current)) {
       this.charGrid[y][x] = ch;
     }
   }
 
+  markOccupied(x, y) {
+    this.occupiedSegments.add(`${x},${y}`);
+  }
+
   getSpacingColumnCenterX(leftEdge, rightEdge) {
-    const spacingWidth = this.gridMeta?.spacing?.width || 8;
-    const spacingStart = Math.max(leftEdge, rightEdge);
-    const spacingEnd = Math.min(leftEdge, rightEdge);
-    return spacingStart + Math.floor((spacingEnd - spacingStart) / 2);
+    const minX = Math.min(leftEdge, rightEdge);
+    const maxX = Math.max(leftEdge, rightEdge);
+    if (maxX <= minX) {
+      return minX;
+    }
+    return minX + Math.floor((maxX - minX) / 2);
   }
 
-  getSpacingRowCenterY(topEdge, bottomEdge) {
-    const spacingHeight = this.gridMeta?.spacing?.height || 3;
-    const spacingStart = Math.min(topEdge, bottomEdge);
-    const spacingEnd = Math.max(topEdge, bottomEdge);
-    return spacingStart + Math.floor((spacingEnd - spacingStart) / 2);
+  getRelationshipType(sourceTd, targetTd, fk) {
+    const sourceHasMultipleFK = sourceTd.table.foreignKeys.length > 1;
+    const targetHasMultipleRefs = this.tableData.filter(t => 
+      t.table.foreignKeys.some(f => f.references.table === targetTd.table.name)
+    ).length > 1;
+    
+    if (sourceHasMultipleFK && targetHasMultipleRefs) {
+      return 'many-to-many';
+    } else if (sourceHasMultipleFK) {
+      return 'many-to-one';
+    } else {
+      return 'one-to-many';
+    }
   }
 
-  drawLine(origin, target, label, direction, sourceTd, targetTd) {
+  drawLine(origin, target, label, direction, sourceTd, targetTd, fk) {
     const originX = origin.x;
     const originY = origin.y;
+    const originSide = origin.side || 'right';
     const targetX = target.x;
     const targetY = target.y;
+    const targetSide = target.side || 'right';
 
     const sameRow = this.areInSameRow(sourceTd, targetTd);
+    const sameY = originY === targetY;
     const pkIsLeft = targetX < originX;
 
-    if (sameRow) {
-      this.drawHorizontalThroughSpacing(originX, targetX, originY, pkIsLeft, sourceTd, targetTd);
+    const relType = this.getRelationshipType(sourceTd, targetTd, fk);
+
+    if (sameRow && sameY) {
+      this.drawHorizontalConnector(originX, originSide, targetX, targetSide, originY, pkIsLeft, sourceTd, targetTd, fk, relType);
     } else {
-      this.drawLShapedThroughSpacing(originX, targetX, originY, targetY, pkIsLeft, sourceTd, targetTd);
+      this.drawLShapedConnector(originX, originSide, targetX, targetSide, originY, targetY, pkIsLeft, sourceTd, targetTd, fk, relType);
     }
 
     this.drawLabel(originX, targetX, originY, targetY, label);
@@ -56,62 +86,131 @@ class LineRenderer {
     return sourceRow === targetRow;
   }
 
-  drawHorizontalThroughSpacing(originX, targetX, y, pkIsLeft, sourceTd, targetTd) {
-    const spacingCenterX = this.getSpacingColumnCenterX(originX, targetX);
+  drawHorizontalConnector(originX, originSide, targetX, targetSide, y, pkIsLeft, sourceTd, targetTd, fk, relType) {
+    const minX = Math.min(originX, targetX);
+    const maxX = Math.max(originX, targetX);
 
-    for (let x = Math.min(originX, targetX); x <= Math.max(originX, targetX); x++) {
+    for (let x = minX; x <= maxX; x++) {
       this.place(x, y, '-', true);
+      this.markOccupied(x, y);
     }
 
-    const arrowX = pkIsLeft ? targetX - 1 : targetX + 1;
-    const arrowChar = pkIsLeft ? '<' : '>';
-    this.place(arrowX, y, arrowChar, true);
+    // Source (fk side) is always many (*), target (pk side) is one (> or <)
+    const sourceMarkerX = originSide === 'left' ? originX - 1 : originX + 1;
+    const targetMarkerX = targetSide === 'left' ? targetX - 1 : targetX + 1;
+
+    if (relType === 'many-to-many') {
+      this.place(sourceMarkerX, y, '*', true);
+      this.place(targetMarkerX, y, '*', true);
+    } else {
+      this.place(sourceMarkerX, y, '*', true);
+      this.place(targetMarkerX, y, pkIsLeft ? '<' : '>', true);
+    }
   }
 
-  drawLShapedThroughSpacing(originX, targetX, originY, targetY, pkIsLeft, sourceTd, targetTd) {
-    const sourceRightEdge = originX;
-    const targetRightEdge = targetX;
-
-    const spacingCenterX = this.getSpacingColumnCenterX(sourceRightEdge, targetRightEdge);
+  drawLShapedConnector(originX, originSide, targetX, targetSide, originY, targetY, pkIsLeft, sourceTd, targetTd, fk, relType) {
+    const spacingCenterX = this.getSpacingColumnCenterX(originX, targetX);
 
     const minY = Math.min(originY, targetY);
     const maxY = Math.max(originY, targetY);
 
-    if (pkIsLeft) {
-      for (let x = targetRightEdge; x <= spacingCenterX; x++) {
-        this.place(x, targetY, '-', true);
-      }
+    const verticalX = this.findAvailableVerticalX(spacingCenterX, minY, maxY, originX, originY, targetX, targetY);
 
-      for (let y = minY; y <= maxY; y++) {
-        this.place(spacingCenterX, y, '|', true);
-      }
-
-      for (let x = spacingCenterX; x >= sourceRightEdge; x--) {
-        this.place(x, originY, '-', true);
-      }
-
-      this.place(spacingCenterX, originY, '+', true);
-      this.place(spacingCenterX, targetY, '+', true);
-
-      this.place(targetX - 1, targetY, '<', true);
-    } else {
-      for (let x = sourceRightEdge; x <= spacingCenterX; x++) {
-        this.place(x, originY, '-', true);
-      }
-
-      for (let y = minY; y <= maxY; y++) {
-        this.place(spacingCenterX, y, '|', true);
-      }
-
-      for (let x = spacingCenterX; x <= targetRightEdge; x++) {
-        this.place(x, targetY, '-', true);
-      }
-
-      this.place(spacingCenterX, originY, '+', true);
-      this.place(spacingCenterX, targetY, '+', true);
-
-      this.place(targetX + 1, targetY, '>', true);
+    const minX = Math.min(originX, verticalX);
+    const maxX = Math.max(originX, verticalX);
+    for (let x = minX; x <= maxX; x++) {
+      this.place(x, originY, '-', true);
+      this.markOccupied(x, originY);
     }
+
+    for (let y = minY; y <= maxY; y++) {
+      this.place(verticalX, y, '|', true);
+      this.markOccupied(verticalX, y);
+    }
+
+    const targetMinX = Math.min(targetX, verticalX);
+    const targetMaxX = Math.max(targetX, verticalX);
+    for (let x = targetMinX; x <= targetMaxX; x++) {
+      this.place(x, targetY, '-', true);
+      this.markOccupied(x, targetY);
+    }
+
+    this.place(verticalX, originY, '+', true);
+    this.place(verticalX, targetY, '+', true);
+
+    // Source (fk side) is always many (*), target (pk side) is one (> or <)
+    const sourceMarkerX = originSide === 'left' ? originX - 1 : originX + 1;
+    const targetMarkerX = targetSide === 'left' ? targetX - 1 : targetX + 1;
+
+    if (relType === 'many-to-many') {
+      this.place(sourceMarkerX, originY, '*', true);
+      this.place(targetMarkerX, targetY, '*', true);
+    } else {
+      this.place(sourceMarkerX, originY, '*', true);
+      this.place(targetMarkerX, targetY, pkIsLeft ? '<' : '>', true);
+    }
+  }
+
+  findAvailableVerticalX(preferredX, minY, maxY, originX, originY, targetX, targetY) {
+    const candidates = [];
+    for (let offset = 0; offset < 40; offset++) {
+      candidates.push(preferredX + offset);
+      if (offset > 0) candidates.push(preferredX - offset);
+    }
+
+    let bestX = preferredX;
+    let bestLineConflicts = Infinity;
+    let foundTableFreeX = false;
+
+    for (const x of candidates) {
+      let tableConflict = false;
+      let lineConflicts = 0;
+      
+      // Check vertical path
+      for (let y = minY; y <= maxY; y++) {
+        if (this.tableBounds.has(`${x},${y}`)) {
+          tableConflict = true;
+          break;
+        }
+        if (this.occupiedSegments.has(`${x},${y}`)) {
+          lineConflicts++;
+        }
+      }
+      if (tableConflict) continue;
+
+      // Check horizontal path at originY
+      const minOX = Math.min(originX, x);
+      const maxOX = Math.max(originX, x);
+      for (let hx = minOX; hx <= maxOX; hx++) {
+        if (hx === originX) continue; // Allow starting at the table edge
+        if (this.tableBounds.has(`${hx},${originY}`)) {
+          tableConflict = true;
+          break;
+        }
+      }
+      if (tableConflict) continue;
+
+      // Check horizontal path at targetY
+      const minTX = Math.min(targetX, x);
+      const maxTX = Math.max(targetX, x);
+      for (let hx = minTX; hx <= maxTX; hx++) {
+        if (hx === targetX) continue; // Allow starting at the table edge
+        if (this.tableBounds.has(`${hx},${targetY}`)) {
+          tableConflict = true;
+          break;
+        }
+      }
+      if (tableConflict) continue;
+
+      if (lineConflicts === 0) return x;
+      if (!foundTableFreeX || lineConflicts < bestLineConflicts) {
+        bestLineConflicts = lineConflicts;
+        bestX = x;
+        foundTableFreeX = true;
+      }
+    }
+    
+    return bestX;
   }
 
   drawLabel(originX, targetX, originY, targetY, label) {

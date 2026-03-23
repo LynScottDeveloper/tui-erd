@@ -56,17 +56,41 @@ class ERDRenderer {
         const fkY = this.tableRenderer.getColumnY(td.table, fk.column, td.pos.y);
         const pkY = this.tableRenderer.getColumnY(refTd.table, fk.references.column, refTd.pos.y);
 
-        const originX = td.pos.x + td.renderedWidth;
-        const targetX = refTd.pos.x + refTd.renderedWidth;
-        const direction = targetX < originX ? 'left' : 'right';
+        // Calculate all 4 possible connection pairs: (left|right) to (left|right)
+        const sourceLeft = td.pos.x;
+        const sourceRight = td.pos.x + td.renderedWidth;
+        const targetLeft = refTd.pos.x;
+        const targetRight = refTd.pos.x + refTd.renderedWidth;
+
+        const options = [
+          { sX: sourceRight, sSide: 'right', tX: targetLeft, tSide: 'left' },
+          { sX: sourceRight, sSide: 'right', tX: targetRight, tSide: 'right' },
+          { sX: sourceLeft, sSide: 'left', tX: targetLeft, tSide: 'left' },
+          { sX: sourceLeft, sSide: 'left', tX: targetRight, tSide: 'right' }
+        ];
+
+        // Preference: avoid x=0 for left connections if possible, avoid grid right edge
+        const bestOption = options.sort((a, b) => {
+          const distA = Math.abs(a.sX - a.tX);
+          const distB = Math.abs(b.sX - b.tX);
+          
+          // Penality for far left/right edges
+          const penaltyA = (a.sSide === 'left' && a.sX < 5 ? 50 : 0) + (a.tSide === 'left' && a.tX < 5 ? 50 : 0);
+          const penaltyB = (b.sSide === 'left' && b.sX < 5 ? 50 : 0) + (b.tSide === 'left' && b.tX < 5 ? 50 : 0);
+
+          return (distA + penaltyA) - (distB + penaltyB);
+        })[0];
+
+        const direction = bestOption.tX < bestOption.sX ? 'left' : 'right';
 
         lineRenderer.drawLine(
-          { x: originX, y: fkY },
-          { x: targetX, y: pkY },
+          { x: bestOption.sX, y: fkY, side: bestOption.sSide },
+          { x: bestOption.tX, y: pkY, side: bestOption.tSide },
           fk.column,
           direction,
           td,
-          refTd
+          refTd,
+          fk
         );
       }
     }
