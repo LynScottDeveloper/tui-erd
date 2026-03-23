@@ -26,6 +26,8 @@ class TableRenderer {
 
   render(table, x, y, width) {
     const lines = [];
+    const pkPositions = [];
+    const fkPositions = [];
 
     // Table width is the width of the content INCLUDING padding, the box is width + 2 characters wide.
     const horizontalLine = '+' + '-'.repeat(width) + '+';
@@ -36,15 +38,18 @@ class TableRenderer {
 
     lines.push(horizontalLine);
 
-    for (const col of table.columns) {
+    for (let colIdx = 0; colIdx < table.columns.length; colIdx++) {
+      const col = table.columns[colIdx];
       const isPK = table.primaryKey === col.name;
       const isFK = table.foreignKeys.some(fk => fk.column === col.name);
 
       let colDisplay = col.name;
       if (isPK) {
         colDisplay = '* ' + col.name;
+        pkPositions.push(colIdx);
       } else if (isFK) {
         colDisplay = col.name + ' (FK)';
+        fkPositions.push(colIdx);
       }
 
       const colLine = (' ' + colDisplay).padEnd(width);
@@ -58,6 +63,8 @@ class TableRenderer {
       width,
       height: lines.length,
       renderedWidth: width + 2,
+      pkPositions,
+      fkPositions,
     };
   }
 

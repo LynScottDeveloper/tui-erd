@@ -7,6 +7,7 @@ const { loadConfig } = require('./config');
 const { parseSql } = require('./parser/sql-parser');
 const { LayoutEngine } = require('./layout/layout-engine');
 const { ERDRenderer } = require('./renderer/erd-renderer');
+const { parseBooleanValue } = require('./utils/boolean-parser');
 
 const DEFAULT_OPTIONS = {
   maxWidth: 80,
@@ -21,7 +22,7 @@ program
   .version('1.0.0')
   .requiredOption('-f, --file <path>', 'Path to SQL schema file')
   .option('-t, --type <type>', 'Database type (sqlite, mysql, postgres)', 'sqlite')
-  .option('--color <on|off>', 'Enable/disable colors', undefined)
+  .option('-c, --color [value]', 'Enable/disable colors (on/off, default: on)')
   .option('--theme <theme>', 'Color theme (dark, light)', undefined)
   .option('--max-width <columns>', 'Maximum width in columns', undefined)
   .option('--layout <type>', 'Layout type (auto)', undefined)
@@ -35,9 +36,11 @@ function error(message) {
 }
 
 function main() {
+  const colorValue = parseBooleanValue(cliOptions.color);
+
   const cliArgs = {
     maxWidth: cliOptions.maxWidth ? parseInt(cliOptions.maxWidth, 10) : undefined,
-    color: cliOptions.color === 'on' ? true : cliOptions.color === 'off' ? false : undefined,
+    color: colorValue,
     theme: cliOptions.theme,
     layout: cliOptions.layout,
   };

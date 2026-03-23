@@ -103,7 +103,37 @@ class ERDRenderer {
       }
     }
 
+    if (this.colorEnabled) {
+      return this.applyColors(lines, tableData);
+    }
+
     return lines.join('\n');
+  }
+
+  applyColors(lines, tableData) {
+    const PK_COLOR = '\x1b[38;5;82m';
+    const FK_COLOR = '\x1b[38;5;75m';
+    const RESET = '\x1b[0m';
+
+    const result = [];
+    for (const line of lines) {
+      let coloredLine = line;
+      
+      if (line.includes('*')) {
+        const match = line.match(/(\| \*) /);
+        if (match) {
+          coloredLine = coloredLine.replace(/\| \* /g, '| ' + PK_COLOR + '* ' + RESET);
+        }
+      }
+      
+      if (line.includes('(FK)')) {
+        coloredLine = coloredLine.replace(/\(FK\)/g, FK_COLOR + '(FK)' + RESET);
+      }
+      
+      result.push(coloredLine);
+    }
+
+    return result.join('\n');
   }
 }
 
