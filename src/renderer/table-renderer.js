@@ -3,15 +3,21 @@ class TableRenderer {
     let maxLen = table.name.length;
     for (const col of table.columns) {
       let colStr = col.name;
+      const isPK = table.primaryKey === col.name;
       const isFK = table.foreignKeys.some(fk => fk.column === col.name);
-      if (isFK) {
-        colStr += ' (FK)';
+      
+      if (isPK) {
+        colStr = '* ' + col.name;
+      } else if (isFK) {
+        colStr = col.name + ' (FK)';
       }
+      
       if (colStr.length > maxLen) {
         maxLen = colStr.length;
       }
     }
-    return Math.max(maxLen, 10);
+    // Add 2 for internal padding (1 space on each side)
+    return Math.max(maxLen + 2, 12);
   }
 
   calculateHeight(table) {
@@ -21,12 +27,14 @@ class TableRenderer {
   render(table, x, y, width) {
     const lines = [];
 
-    lines.push('+' + '-'.repeat(width) + '+');
+    // Table width is the width of the content INCLUDING padding, the box is width + 2 characters wide.
+    const horizontalLine = '+' + '-'.repeat(width) + '+';
+    lines.push(horizontalLine);
 
-    const headerText = ' ' + table.name.toUpperCase().padEnd(width) + ' ';
+    const headerText = (' ' + table.name.toUpperCase()).padEnd(width);
     lines.push('|' + headerText + '|');
 
-    lines.push('+' + '-'.repeat(width) + '+');
+    lines.push(horizontalLine);
 
     for (const col of table.columns) {
       const isPK = table.primaryKey === col.name;
@@ -39,22 +47,23 @@ class TableRenderer {
         colDisplay = col.name + ' (FK)';
       }
 
-      const colLine = ' ' + colDisplay.padEnd(width) + ' ';
+      const colLine = (' ' + colDisplay).padEnd(width);
       lines.push('|' + colLine + '|');
     }
 
-    lines.push('+' + '-'.repeat(width) + '+');
+    lines.push(horizontalLine);
 
     return {
       lines,
       width,
       height: lines.length,
-      renderedWidth: Math.max(...lines.map(l => l.length)),
+      renderedWidth: width + 2,
     };
   }
 
   getColumnY(table, colName, y) {
     const idx = table.columns.findIndex(c => c.name === colName);
+    // idx + 3 because: border(0), header(1), border(2), first column(3)
     return y + 3 + idx;
   }
 }

@@ -33,12 +33,21 @@ class LineRenderer {
     this.occupiedSegments.add(`${x},${y}`);
   }
 
-  getSpacingColumnCenterX(leftEdge, rightEdge) {
-    const minX = Math.min(leftEdge, rightEdge);
-    const maxX = Math.max(leftEdge, rightEdge);
-    if (maxX <= minX) {
-      return minX;
+  getSpacingColumnCenterX(x1, side1, x2, side2) {
+    const spacingWidth = this.gridMeta?.spacing?.width || 8;
+    
+    if (side1 === side2) {
+      // Both from same side, move vertical line into the spacing area on that side
+      if (side1 === 'left') {
+        return Math.min(x1, x2) - Math.floor(spacingWidth / 2);
+      } else {
+        return Math.max(x1, x2) + Math.floor(spacingWidth / 2);
+      }
     }
+    
+    // Different sides, gap is between them
+    const minX = Math.min(x1, x2);
+    const maxX = Math.max(x1, x2);
     return minX + Math.floor((maxX - minX) / 2);
   }
 
@@ -67,14 +76,13 @@ class LineRenderer {
 
     const sameRow = this.areInSameRow(sourceTd, targetTd);
     const sameY = originY === targetY;
-    const pkIsLeft = targetX < originX;
 
     const relType = this.getRelationshipType(sourceTd, targetTd, fk);
 
     if (sameRow && sameY) {
-      this.drawHorizontalConnector(originX, originSide, targetX, targetSide, originY, pkIsLeft, sourceTd, targetTd, fk, relType);
+      this.drawHorizontalConnector(originX, originSide, targetX, targetSide, originY, sourceTd, targetTd, fk, relType);
     } else {
-      this.drawLShapedConnector(originX, originSide, targetX, targetSide, originY, targetY, pkIsLeft, sourceTd, targetTd, fk, relType);
+      this.drawLShapedConnector(originX, originSide, targetX, targetSide, originY, targetY, sourceTd, targetTd, fk, relType);
     }
 
     this.drawLabel(originX, targetX, originY, targetY, label);
@@ -86,7 +94,7 @@ class LineRenderer {
     return sourceRow === targetRow;
   }
 
-  drawHorizontalConnector(originX, originSide, targetX, targetSide, y, pkIsLeft, sourceTd, targetTd, fk, relType) {
+  drawHorizontalConnector(originX, originSide, targetX, targetSide, y, sourceTd, targetTd, fk, relType) {
     const minX = Math.min(originX, targetX);
     const maxX = Math.max(originX, targetX);
 
@@ -104,12 +112,12 @@ class LineRenderer {
       this.place(targetMarkerX, y, '*', true);
     } else {
       this.place(sourceMarkerX, y, '*', true);
-      this.place(targetMarkerX, y, pkIsLeft ? '<' : '>', true);
+      this.place(targetMarkerX, y, targetSide === 'left' ? '>' : '<', true);
     }
   }
 
-  drawLShapedConnector(originX, originSide, targetX, targetSide, originY, targetY, pkIsLeft, sourceTd, targetTd, fk, relType) {
-    const spacingCenterX = this.getSpacingColumnCenterX(originX, targetX);
+  drawLShapedConnector(originX, originSide, targetX, targetSide, originY, targetY, sourceTd, targetTd, fk, relType) {
+    const spacingCenterX = this.getSpacingColumnCenterX(originX, originSide, targetX, targetSide);
 
     const minY = Math.min(originY, targetY);
     const maxY = Math.max(originY, targetY);
@@ -147,7 +155,7 @@ class LineRenderer {
       this.place(targetMarkerX, targetY, '*', true);
     } else {
       this.place(sourceMarkerX, originY, '*', true);
-      this.place(targetMarkerX, targetY, pkIsLeft ? '<' : '>', true);
+      this.place(targetMarkerX, targetY, targetSide === 'left' ? '>' : '<', true);
     }
   }
 

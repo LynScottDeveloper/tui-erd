@@ -85,7 +85,7 @@ describe('LineRenderer', () => {
       const oneSideX = target.x + 1;
 
       expect(charGrid[origin.y][manySideX]).toBe('*');
-      expect(charGrid[target.y][oneSideX]).toBe('>');
+      expect(charGrid[target.y][oneSideX]).toBe('<');
     });
 
     test('many-to-one draws crow foot on source side', () => {
@@ -111,7 +111,7 @@ describe('LineRenderer', () => {
 
       lineRenderer.drawLine(origin, target, null, 'right', sourceTd, targetTd, fk);
 
-      expect(charGrid[target.y][target.x + 1]).toBe('>');
+      expect(charGrid[target.y][target.x + 1]).toBe('<');
     });
   });
 
