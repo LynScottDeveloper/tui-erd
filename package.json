@@ -8,8 +8,8 @@
   },
   "scripts": {
     "start": "node src/index.js",
-    "start:sample": "node src/index.js --file sample-schema.sql --type sqlite",
-    "start:postgres": "node src/index.js -f postgres-schema.sql",
+    "start:sqlite": "node src/index.js --file ./sample/sqlite-schema.sql --type sqlite",
+    "start:postgres": "node src/index.js -f ./sample/postgres-schema.sql",
     "test": "jest",
     "test:watch": "jest --watch"
   },
