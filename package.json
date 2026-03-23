@@ -2,17 +2,7 @@
   "name": "tui-erd",
   "version": "1.0.0",
   "description": "Terminal ER Diagram Generator - Parse SQL schemas and render ERDs in the terminal",
-  "main": "src/index.js",
-  "bin": {
-    "tui-erd": "src/index.js"
-  },
-  "scripts": {
-    "start": "node src/index.js",
-    "start:sqlite": "node src/index.js -f ./sample/sqlite-schema.sql --type sqlite",
-    "start:postgres": "node src/index.js -f ./sample/postgres-schema.sql --type postgres",
-    "test": "jest",
-    "test:watch": "jest --watch"
-  },
+  "author": "Lyn Scott",
   "keywords": [
     "cli",
     "erd",
@@ -21,15 +11,35 @@
     "sqlite",
     "tui"
   ],
-  "author": "",
   "license": "MIT",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "bin": {
+    "tui-erd": "dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "dev": "ts-node-dev --respawn src/index.ts",
+    "start": "node dist/index.js",
+    "start:js": "node src/index.js",
+    "start:sqlite": "node dist/index.js -f ./sample/sqlite-schema.sql --type sqlite",
+    "start:postgres": "node dist/index.js -f ./sample/postgres-schema.sql --type postgres",
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "prepublishOnly": "npm run build"
+  },
   "dependencies": {
-    "blessed": "^0.1.81",
-    "chalk": "^4.1.2",
     "commander": "^12.0.0"
   },
   "devDependencies": {
-    "jest": "^29.7.0"
+    "@types/commander": "^2.12.0",
+    "@types/jest": "^30.0.0",
+    "@types/node": "^25.5.0",
+    "jest": "^29.7.0",
+    "ts-jest": "^29.4.6",
+    "ts-node": "^10.9.2",
+    "ts-node-dev": "^2.0.0",
+    "typescript": "^6.0.2"
   },
   "engines": {
     "node": ">=18.0.0"
