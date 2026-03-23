@@ -5,6 +5,7 @@ const os = require('os');
 const DEFAULT_CONFIG = {
   maxWidth: 80,
   color: true,
+  stats: false,
   theme: 'dark',
   layout: 'auto',
 };
@@ -47,6 +48,9 @@ function loadConfig(cliOverrides = {}) {
   if (cliOverrides.color !== undefined) {
     result.color = cliOverrides.color;
   }
+  if (cliOverrides.stats !== undefined) {
+    result.stats = cliOverrides.stats;
+  }
   if (cliOverrides.theme !== undefined) {
     result.theme = cliOverrides.theme;
   }
@@ -65,7 +69,7 @@ function loadConfig(cliOverrides = {}) {
 }
 
 function validateConfig(config) {
-  const validKeys = ['maxWidth', 'color', 'theme', 'layout'];
+  const validKeys = ['maxWidth', 'color', 'stats', 'theme', 'layout'];
   const result = {};
 
   for (const key of validKeys) {

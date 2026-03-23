@@ -4,10 +4,11 @@ const { LineRenderer } = require('./line-renderer');
 class ERDRenderer {
   constructor(options = {}) {
     this.colorEnabled = options.color !== false;
+    this.statsEnabled = options.stats === true;
     this.tableRenderer = new TableRenderer();
   }
 
-  render(tables, positions, gridMeta) {
+  render(tables, positions, gridMeta, options = {}) {
     if (!tables || tables.length === 0) {
       return 'No tables found in schema.';
     }
@@ -24,7 +25,14 @@ class ERDRenderer {
       };
     });
 
-    return this.formatOutput(tableData, gridMeta);
+    const output = this.formatOutput(tableData, gridMeta);
+
+    if (this.statsEnabled) {
+      const stats = this.calculateStats(tables, options.dbType || 'sqlite');
+      return output + this.formatStats(stats);
+    }
+
+    return output;
   }
 
   formatOutput(tableData, gridMeta) {
@@ -104,10 +112,10 @@ class ERDRenderer {
     }
 
     if (this.colorEnabled) {
-      return this.applyColors(lines, tableData);
+      return '\n\n' + this.applyColors(lines, tableData) + '\n\n';
     }
 
-    return lines.join('\n');
+    return '\n\n' + lines.join('\n') + '\n\n';
   }
 
   applyColors(lines, tableData) {
@@ -134,6 +142,36 @@ class ERDRenderer {
     }
 
     return result.join('\n');
+  }
+
+  calculateStats(tables, dbType) {
+    const tableCount = tables.length;
+    let relationshipCount = 0;
+    let columnCount = 0;
+
+    for (const table of tables) {
+      relationshipCount += table.foreignKeys.length;
+      columnCount += table.columns.length;
+    }
+
+    return {
+      dbType,
+      tables: tableCount,
+      relationships: relationshipCount,
+      columns: columnCount,
+    };
+  }
+
+  formatStats(stats) {
+    const labelWidth = 15;
+    const lines = [];
+    lines.push('');
+    lines.push('Schema Stats:');
+    lines.push(`  ${'Database:'.padEnd(labelWidth)} ${stats.dbType}`);
+    lines.push(`  ${'Tables:'.padEnd(labelWidth)} ${stats.tables}`);
+    lines.push(`  ${'Relationships:'.padEnd(labelWidth)} ${stats.relationships}`);
+    lines.push(`  ${'Columns:'.padEnd(labelWidth)} ${stats.columns}`);
+    return lines.join('\n');
   }
 }
 

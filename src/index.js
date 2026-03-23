@@ -23,6 +23,7 @@ program
   .requiredOption('-f, --file <path>', 'Path to SQL schema file')
   .option('-t, --type <type>', 'Database type (sqlite, mysql, postgres)', 'sqlite')
   .option('-c, --color [value]', 'Enable/disable colors (on/off, default: on)')
+  .option('-s, --stats [value]', 'Enable/disable stats display (on/off, default: off)')
   .option('--theme <theme>', 'Color theme (dark, light)', undefined)
   .option('--max-width <columns>', 'Maximum width in columns', undefined)
   .option('--layout <type>', 'Layout type (auto)', undefined)
@@ -37,10 +38,12 @@ function error(message) {
 
 function main() {
   const colorValue = parseBooleanValue(cliOptions.color);
+  const statsValue = parseBooleanValue(cliOptions.stats);
 
   const cliArgs = {
     maxWidth: cliOptions.maxWidth ? parseInt(cliOptions.maxWidth, 10) : undefined,
     color: colorValue,
+    stats: statsValue,
     theme: cliOptions.theme,
     layout: cliOptions.layout,
   };
@@ -78,10 +81,13 @@ function main() {
 
   const renderer = new ERDRenderer({
     color: config.color,
+    stats: config.stats,
     theme: config.theme,
   });
 
-  const output = renderer.render(ir.tables, positions, gridMeta);
+  const output = renderer.render(ir.tables, positions, gridMeta, {
+    dbType: cliOptions.type,
+  });
   console.log(output);
 }
 
