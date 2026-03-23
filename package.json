@@ -8,6 +8,7 @@
   },
   "scripts": {
     "start": "node src/index.js",
+    "start:sample": "node src/index.js --file sample-schema.sql --type sqlite",
     "test": "jest",
     "test:watch": "jest --watch"
   },
