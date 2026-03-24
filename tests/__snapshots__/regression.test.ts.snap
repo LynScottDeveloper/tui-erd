@@ -1,0 +1,215 @@
+// Jest Snapshot v1, https://goo.gl/fbAQLP
+
+exports[`Regression Tests renders mariadb-schema.sql correctly 1`] = `
+"
+
+           +------------------+                                           +------------+
+           | PRODUCTS         |            +-------------+                | CUSTOMERS  |
+           +------------------+            | CATEGORIES  |                +------------+
+     ----->| * id             |            +-------------+                | * id       |-<------
+     +     | category_id (FK) |-*--+------>| * id        |                | first_name |       +
+     |     | name             | category_id| name        |                | last_name  |       |
+     |     | price            |            | description |                | email      |       |
+     |     | stock            |            +-------------+                +------------+       |
+     |     +------------------+                                                                |
+     |                                                                                         |
+     |                                                                                         |
+     |product_id                                                                    customer_id|
+     +                                                                                         +
+     |                                                                                         |
+     |                                                                                         |
+     |     +-----------------+                                         +------------------+    |
+     |     | ORDER_ITEMS     |                                         | ORDERS           |    |
+     |     +-----------------+                                         +------------------+    |
+     |     | * id            |                order_id           ----->| * id             |    |
+     +     | order_id (FK)   |-*---+--------------+--------------+     | customer_id (FK) |-*--+
+     |----*| product_id (FK) |                                         | status           |
+           | quantity        |                                         | total            |
+           | price           |                                         +------------------+
+           +-----------------+
+
+
+Schema Stats:
+  Database:       mariadb
+  Tables:         5
+  Relationships:  4
+  Columns:        21"
+`;
+
+exports[`Regression Tests renders mysql-schema.sql correctly 1`] = `
+"
+
+           +-----------------+           +------------------+
+           | ORDER_ITEMS     |           | PRODUCTS         |            +-------------+
+           +-----------------+           +------------------+            | CATEGORIES  |
+           | * id            |     ----->| * id             |            +-------------+
+     +----*| order_id (FK)   |     +     | category_id (FK) |-*--+------>| * id        |
+     |     | product_id (FK) |-*---|     | name             | category_id| name        |
+     |     | quantity        |product_id | price            |            | description |
+     |     | price           |           | stock            |            +-------------+
+     |     +-----------------+           +------------------+
+     |
+     |
+     | order_id
+     +
+     |
+     |
+     |     +------------------+                                           +------------+
+     |     | ORDERS           |                                           | CUSTOMERS  |
+     |     +------------------+                                           +------------+
+     ----->| * id             |                customer_id       -------->| * id       |
+     +     | customer_id (FK) |-*--+--------------+--------------+        | first_name |
+           | status           |                                           | last_name  |
+           | total            |                                           | email      |
+           +------------------+                                           +------------+
+
+
+Schema Stats:
+  Database:       mysql
+  Tables:         5
+  Relationships:  4
+  Columns:        21"
+`;
+
+exports[`Regression Tests renders oracle-schema.sql correctly 1`] = `
+"
+
+                                         +------------------+          +-----------------+
+             +-------------+             | PRODUCTS         |          | ORDER_ITEMS     |
+             | CATEGORIES  |             +------------------+product_id+-----------------+
+             +-------------+             | * id             |-<----    | * id            |
+             | * id        |-<-----+----*| category_id (FK) |    +|---*| order_id (FK)   |
+             | name        | category_id | name             |    |+---*| product_id (FK) |
+             | description |             | price            |    |     | quantity        |
+             +-------------+             | stock            |    |     | price           |
+                                         +------------------+    |     +-----------------+
+                                                                 |
+                                                                 |
+                                                                 | order_id
+                                                                 +
+                                                                 |
+                                                                 |
+              +------------+                                     |     +------------------+
+              | CUSTOMERS  |                                     |     | ORDERS           |
+              +------------+                                     |     +------------------+
+              | * id       |-<------        customer_id          |---->| * id             |
+              | first_name |       +--------------+--------------||---*| customer_id (FK) |
+              | last_name  |                                     ++    | status           |
+              | email      |                                           | total            |
+              +------------+                                           +------------------+
+
+
+Schema Stats:
+  Database:       oracle
+  Tables:         5
+  Relationships:  4
+  Columns:        21"
+`;
+
+exports[`Regression Tests renders postgres-schema.sql correctly 1`] = `
+"
+
+                                            +------------+             +------------------+
+             +-------------+                | CUSTOMERS  |             | ORDERS           |
+             | CATEGORIES  |                +------------+ customer_id +------------------+
+             +-------------+                | * id       |-<---------->| * id             |
+     +------>| * id        |                | first_name |       +|---*| customer_id (FK) |
+     |       | name        |                | last_name  |       ++    | status           |
+     |       | description |                | email      |       |     | total            |
+     |       +-------------+                +------------+       |     +------------------+
+     |                                                           |
+     |                                                           |
+     |                                                           |
+     | category_id                                               | order_id
+     +                                                           +
+     |                                                           |
+     |                                                           |
+     |     +------------------+                                  |     +-----------------+
+     |     | PRODUCTS         |                                  |     | ORDER_ITEMS     |
+     |     +------------------+                                  |     +-----------------+
+     |     | * id             |-<---          product_id         |     | * id            |
+     +----*| category_id (FK) |    +--------------+              +----*| order_id (FK)   |
+           | name             |                   +---------------+---*| product_id (FK) |
+           | price            |                                        | quantity        |
+           | stock            |                                        | price           |
+           +------------------+                                        +-----------------+
+
+
+Schema Stats:
+  Database:       postgres
+  Tables:         5
+  Relationships:  4
+  Columns:        21"
+`;
+
+exports[`Regression Tests renders sqlite-schema.sql correctly 1`] = `
+"
+
+           +------------------+             +------------+             +------------------+
+           | ORDERS           |             | CUSTOMERS  |             | PRODUCTS         |
+           +------------------+ customer_id +------------+             +------------------+
+     ----->| * id             |    -------->| * id       |        ---->| * id             |
+     +     | customer_id (FK) |-*--+        | first_name |       +|---*| category_id (FK) |
+     |     | status           |             | last_name  |       |+    | name             |
+     |     | total            |             | email      |       ||    | price            |
+     |     +------------------+             +------------+       ||    | stock            |
+     |                                                           ||    +------------------+
+     |                                                           ||
+     |                                                           ||
+     | order_id                              product_id          ||category_id
+     +                                                           +|
+     |                                                           |+
+     |                                                           ||
+     |     +-----------------+                                   ||
+     |     | ORDER_ITEMS     |                                   ||      +-------------+
+     |     +-----------------+                                   ||      | CATEGORIES  |
+     |     | * id            |                                   ||      +-------------+
+     +----*| order_id (FK)   |     +--------------+---------------|----->| * id        |
+           | product_id (FK) |-*---|                              +      | name        |
+           | quantity        |                                           | description |
+           | price           |                                           +-------------+
+           +-----------------+
+
+
+Schema Stats:
+  Database:       sqlite
+  Tables:         5
+  Relationships:  4
+  Columns:        21"
+`;
+
+exports[`Regression Tests renders sqlserver-schema.sql correctly 1`] = `
+"
+
+           +------------------+                                           +------------+
+           | PRODUCTS         |            +-------------+                | CUSTOMERS  |
+           +------------------+            | CATEGORIES  |                +------------+
+     ----->| * id             |            +-------------+                | * id       |-<------
+     +     | category_id (FK) |-*--+------>| * id        |                | first_name |       +
+     |     | name             | category_id| name        |                | last_name  |       |
+     |     | price            |            | description |                | email      |       |
+     |     | stock            |            +-------------+                +------------+       |
+     |     +------------------+                                                                |
+     |                                                                                         |
+     |                                                                                         |
+     |product_id                                                                    customer_id|
+     +                                                                                         +
+     |                                                                                         |
+     |                                                                                         |
+     |     +-----------------+                                         +------------------+    |
+     |     | ORDER_ITEMS     |                                         | ORDERS           |    |
+     |     +-----------------+                                         +------------------+    |
+     |     | * id            |                order_id           ----->| * id             |    |
+     +     | order_id (FK)   |-*---+--------------+--------------+     | customer_id (FK) |-*--+
+     |----*| product_id (FK) |                                         | status           |
+           | quantity        |                                         | total            |
+           | price           |                                         +------------------+
+           +-----------------+
+
+
+Schema Stats:
+  Database:       sqlserver
+  Tables:         5
+  Relationships:  4
+  Columns:        21"
+`;
