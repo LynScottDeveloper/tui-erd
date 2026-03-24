@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 
-import { Command } from 'commander';
-import * as path from 'path';
-import * as fs from 'fs';
-import { loadConfig } from './config';
-import { parseSql } from './parser/sql-parser';
-import { LayoutEngine } from './layout/layout-engine';
-import { ERDRenderer } from './renderer/erd-renderer';
-import { parseBooleanValue } from './utils/boolean-parser';
+import { Command } from "commander";
+import * as path from "path";
+import * as fs from "fs";
+import { loadConfig } from "./config";
+import { parseSql } from "./parser/sql-parser";
+import { LayoutEngine } from "./layout/layout-engine";
+import { ERDRenderer } from "./renderer/erd-renderer";
+import { parseBooleanValue } from "./utils/boolean-parser";
 
 interface CLIOptions {
   file: string;
@@ -17,6 +17,38 @@ interface CLIOptions {
   theme?: string;
   maxWidth?: string;
   layout?: string;
+  help?: boolean;
+}
+
+function showHelp(): void {
+  console.log(`
+Terminal ER Diagram Generator - Parse SQL schemas and render ERDs
+
+Usage: tui-erd [options]
+
+Options:
+  -f, --file <path>        Path to SQL schema file
+  -t, --type <type>        Database type (sqlite, mysql, postgres) (default: sqlite)
+  -c, --color [value]     Enable/disable colors (on/off, default: on)
+  -s, --stats [value]     Enable/disable stats display (on/off, default: off)
+  --theme <theme>          Color theme (dark, light)
+  --max-width <columns>    Maximum width in columns
+  --layout <type>          Layout type (auto)
+  -h, --help               Display this help information
+  /?                       Display this help information
+
+Example:
+  tui-erd -f schema.sql --type sqlite
+
+Version: 1.0.0
+Author: Lyn Scott
+`);
+}
+
+function hasHelpFlag(): boolean {
+  return process.argv.some(
+    (arg) => arg === "-h" || arg === "--help" || arg === "/?",
+  );
 }
 
 function error(message: string): never {
@@ -25,19 +57,36 @@ function error(message: string): never {
 }
 
 function main(): void {
+  if (hasHelpFlag()) {
+    showHelp();
+    return;
+  }
+
   const program = new Command();
 
   program
-    .name('tui-erd')
-    .description('Terminal ER Diagram Generator - Parse SQL schemas and render ERDs')
-    .version('1.0.0')
-    .requiredOption('-f, --file <path>', 'Path to SQL schema file')
-    .option('-t, --type <type>', 'Database type (sqlite, mysql, postgres)', 'sqlite')
-    .option('-c, --color [value]', 'Enable/disable colors (on/off, default: on)')
-    .option('-s, --stats [value]', 'Enable/disable stats display (on/off, default: off)')
-    .option('--theme <theme>', 'Color theme (dark, light)', undefined)
-    .option('--max-width <columns>', 'Maximum width in columns', undefined)
-    .option('--layout <type>', 'Layout type (auto)', undefined)
+    .name("tui-erd")
+    .description(
+      "Terminal ER Diagram Generator - Parse SQL schemas and render ERDs",
+    )
+    .version("1.0.0")
+    .requiredOption("-f, --file <path>", "Path to SQL schema file")
+    .option(
+      "-t, --type <type>",
+      "Database type (sqlite, mysql, postgres)",
+      "sqlite",
+    )
+    .option(
+      "-c, --color [value]",
+      "Enable/disable colors (on/off, default: on)",
+    )
+    .option(
+      "-s, --stats [value]",
+      "Enable/disable stats display (on/off, default: off)",
+    )
+    .option("--theme <theme>", "Color theme (dark, light)", undefined)
+    .option("--max-width <columns>", "Maximum width in columns", undefined)
+    .option("--layout <type>", "Layout type (auto)", undefined)
     .parse(process.argv);
 
   const cliOptions = program.opts() as CLIOptions;
@@ -46,10 +95,12 @@ function main(): void {
   const statsValue = parseBooleanValue(cliOptions.stats);
 
   const cliArgs = {
-    maxWidth: cliOptions.maxWidth ? parseInt(cliOptions.maxWidth, 10) : undefined,
+    maxWidth: cliOptions.maxWidth
+      ? parseInt(cliOptions.maxWidth, 10)
+      : undefined,
     color: colorValue,
     stats: statsValue,
-    theme: cliOptions.theme as 'dark' | 'light' | undefined,
+    theme: cliOptions.theme as "dark" | "light" | undefined,
     layout: cliOptions.layout,
   };
 
@@ -60,13 +111,15 @@ function main(): void {
     error(`File not found: ${filePath}`);
   }
 
-  if (cliOptions.type !== 'sqlite') {
-    error(`Unsupported database type: ${cliOptions.type}. Currently only 'sqlite' is supported.`);
+  if (cliOptions.type !== "sqlite") {
+    error(
+      `Unsupported database type: ${cliOptions.type}. Currently only 'sqlite' is supported.`,
+    );
   }
 
   let sqlContent: string;
   try {
-    sqlContent = fs.readFileSync(filePath, 'utf-8');
+    sqlContent = fs.readFileSync(filePath, "utf-8");
   } catch (err) {
     error(`Failed to read file: ${(err as Error).message}`);
   }

@@ -42,11 +42,42 @@ const sql_parser_1 = require("./parser/sql-parser");
 const layout_engine_1 = require("./layout/layout-engine");
 const erd_renderer_1 = require("./renderer/erd-renderer");
 const boolean_parser_1 = require("./utils/boolean-parser");
+function showHelp() {
+    console.log(`
+Terminal ER Diagram Generator - Parse SQL schemas and render ERDs
+
+Usage: tui-erd [options]
+
+Options:
+  -f, --file <path>        Path to SQL schema file
+  -t, --type <type>        Database type (sqlite, mysql, postgres) (default: sqlite)
+  -c, --color [value]     Enable/disable colors (on/off, default: on)
+  -s, --stats [value]     Enable/disable stats display (on/off, default: off)
+  --theme <theme>          Color theme (dark, light)
+  --max-width <columns>    Maximum width in columns
+  --layout <type>          Layout type (auto)
+  -h, --help               Display this help information
+  /?                       Display this help information
+
+Example:
+  tui-erd -f schema.sql
+
+Version: 1.0.0
+Author: Lyn Scott
+`);
+}
+function hasHelpFlag() {
+    return process.argv.some(arg => arg === '-h' || arg === '--help' || arg === '/?');
+}
 function error(message) {
     console.error(`Error: ${message}`);
     process.exit(1);
 }
 function main() {
+    if (hasHelpFlag()) {
+        showHelp();
+        return;
+    }
     const program = new commander_1.Command();
     program
         .name('tui-erd')
