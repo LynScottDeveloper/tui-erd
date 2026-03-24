@@ -68,21 +68,13 @@ export class ERDRenderer {
 
     const lineRenderer = new LineRenderer(charGrid, tableBounds, tableData, grid);
 
-    const usedYs: number[] = [];
-
     for (const td of tableData) {
       for (const fk of td.table.foreignKeys) {
         const refTd = tableData.find(t => t.table.name === fk.references.table);
         if (!refTd) continue;
 
-        let fkY = this.tableRenderer.getColumnY(td.table, fk.column, td.pos.y);
+        const fkY = this.tableRenderer.getColumnY(td.table, fk.column, td.pos.y);
         const pkY = this.tableRenderer.getColumnY(refTd.table, fk.references.column, refTd.pos.y);
-
-        if (usedYs.includes(fkY)) {
-          const offset = usedYs.filter(y => Math.abs(y - fkY) < 3).length;
-          fkY = fkY + offset;
-        }
-        usedYs.push(fkY);
 
         const sourceLeft = td.pos.x;
         const sourceRight = td.pos.x + td.renderedWidth;
