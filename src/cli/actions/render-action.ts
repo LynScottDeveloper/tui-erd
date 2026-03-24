@@ -1,0 +1,71 @@
+import * as fs from "fs";
+import * as path from "path";
+import { CLIOptions } from "../parser";
+import { loadConfig } from "../../config";
+import { parseSql } from "../../parser/sql-parser";
+import { LayoutEngine } from "../../layout/layout-engine";
+import { ERDRenderer } from "../../renderer/erd-renderer";
+import { parseBooleanValue } from "../../utils/boolean-parser";
+
+function error(message: string): never {
+  console.error(`Error: ${message}`);
+  process.exit(1);
+}
+
+export const renderAction = {
+  name: "render",
+  execute(opts: CLIOptions): void {
+    const colorValue = parseBooleanValue(opts.color);
+    const statsValue = parseBooleanValue(opts.stats);
+
+    const cliArgs = {
+      maxWidth: opts.maxWidth ? parseInt(opts.maxWidth, 10) : undefined,
+      color: colorValue,
+      stats: statsValue,
+      theme: opts.theme as "dark" | "light" | undefined,
+      layout: opts.layout,
+    };
+
+    const config = loadConfig(cliArgs);
+
+    const filePath = path.resolve(opts.file);
+    if (!fs.existsSync(filePath)) {
+      error(`File not found: ${filePath}`);
+    }
+
+    if (opts.type !== "sqlite") {
+      error(`Unsupported database type: ${opts.type}. Currently only 'sqlite' is supported.`);
+    }
+
+    let sqlContent: string;
+    try {
+      sqlContent = fs.readFileSync(filePath, "utf-8");
+    } catch (err) {
+      error(`Failed to read file: ${(err as Error).message}`);
+    }
+
+    let ir;
+    try {
+      ir = parseSql(sqlContent);
+    } catch (err) {
+      error(`SQL parsing error: ${(err as Error).message}`);
+    }
+
+    const layoutEngine = new LayoutEngine({
+      maxWidth: config.maxWidth,
+    });
+
+    const { positions, gridMeta } = layoutEngine.layout(ir.tables);
+
+    const renderer = new ERDRenderer({
+      color: config.color,
+      stats: config.stats,
+      theme: config.theme,
+    });
+
+    const output = renderer.render(ir.tables, positions, gridMeta, {
+      dbType: opts.type,
+    });
+    console.log(output);
+  },
+};

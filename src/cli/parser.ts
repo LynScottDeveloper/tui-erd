@@ -1,0 +1,36 @@
+import { Command } from "commander";
+import { APP_NAME, APP_VERSION, APP_DESCRIPTION } from "../constants";
+
+export interface CLIOptions {
+  file: string;
+  type: string;
+  color?: string;
+  stats?: string;
+  theme?: string;
+  maxWidth?: string;
+  layout?: string;
+  help?: boolean;
+}
+
+export function parseArgs(): CLIOptions {
+  const program = new Command();
+
+  program
+    .name(APP_NAME)
+    .description(APP_DESCRIPTION)
+    .version(APP_VERSION)
+    .requiredOption("-f, --file <path>", "Path to SQL schema file")
+    .option("-t, --type <type>", "Database type (sqlite, mysql, postgres)", "sqlite")
+    .option("-c, --color [value]", "Enable/disable colors (on/off, default: on)")
+    .option("-s, --stats [value]", "Enable/disable stats display (on/off, default: off)")
+    .option("--theme <theme>", "Color theme (dark, light)", undefined)
+    .option("--max-width <columns>", "Maximum width in columns", undefined)
+    .option("--layout <type>", "Layout type (auto)", undefined)
+    .parse(process.argv);
+
+  return program.opts() as CLIOptions;
+}
+
+export function hasHelpFlag(): boolean {
+  return process.argv.some((arg) => arg === "-h" || arg === "--help" || arg === "/?");
+}
