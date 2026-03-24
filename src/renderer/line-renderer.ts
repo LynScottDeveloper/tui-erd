@@ -1,4 +1,4 @@
-import { Table, TablePosition, GridMeta, TableData } from '../types';
+import { Table, TablePosition, GridMeta, TableData, Grid, Checkpoint } from '../types';
 
 interface ConnectionPoint {
   x: number;
@@ -12,18 +12,21 @@ export class LineRenderer {
   private tableBounds: Set<string>;
   private tableData: TableData[];
   private occupiedSegments: Set<string>;
+  private grid: Grid | null;
 
   constructor(
     gridMeta: GridMeta | null,
     charGrid: string[][],
     tableBounds: Set<string>,
-    tableData: TableData[]
+    tableData: TableData[],
+    grid?: Grid
   ) {
     this.gridMeta = gridMeta;
     this.charGrid = charGrid;
     this.tableBounds = tableBounds;
     this.tableData = tableData;
     this.occupiedSegments = new Set();
+    this.grid = grid || null;
   }
 
   private place(x: number, y: number, ch: string, overwrite = false): void {
@@ -52,20 +55,130 @@ export class LineRenderer {
     this.occupiedSegments.add(`${x},${y}`);
   }
 
-  private getSpacingColumnCenterX(x1: number, side1: string, x2: number, side2: string): number {
-    const spacingWidth = this.gridMeta?.spacing?.width || 8;
+  private getCheckpointAt(gridX: number, gridY: number): Checkpoint | null {
+    if (!this.grid) return null;
+    if (gridX < 0 || gridY < 0 || gridX >= this.grid.cells[0].length || gridY >= this.grid.cells.length) {
+      return null;
+    }
+    return this.grid.checkpoints.find(cp => cp.gridX === gridX && cp.gridY === gridY) || null;
+  }
 
-    if (side1 === side2) {
-      if (side1 === 'left') {
-        return Math.min(x1, x2) - Math.floor(spacingWidth / 2);
-      } else {
-        return Math.max(x1, x2) + Math.floor(spacingWidth / 2);
+  private getCheckpointForTableEdge(tableName: string, side: 'left' | 'right' | 'top' | 'bottom'): Checkpoint | null {
+    if (!this.grid) return null;
+    
+    const tablePos = this.grid.tablePositions.get(tableName);
+    if (!tablePos) return null;
+
+    let cellX = tablePos.cellX;
+    let cellY = tablePos.cellY;
+
+    switch (side) {
+      case 'right':
+        cellX = cellX + 1;
+        break;
+      case 'left':
+        cellX = cellX - 1;
+        break;
+      case 'bottom':
+        cellY = cellY + 1;
+        break;
+      case 'top':
+        cellY = cellY - 1;
+        break;
+    }
+
+    if (cellX < 0 || cellY < 0 || cellX >= this.grid.cells[0].length || cellY >= this.grid.cells.length) {
+      return null;
+    }
+
+    return this.getCheckpointAt(cellX, cellY);
+  }
+
+  private findPathBFS(start: Checkpoint, end: Checkpoint): Checkpoint[] {
+    if (!this.grid) return [];
+
+    const queue: Checkpoint[][] = [];
+    const visited = new Set<string>();
+
+    queue.push([start]);
+    visited.add(`${start.gridX},${start.gridY}`);
+
+    while (queue.length > 0) {
+      const path = queue.shift()!;
+      const current = path[path.length - 1];
+
+      if (current === end) {
+        return path;
+      }
+
+      for (const neighbor of current.neighbors) {
+        const key = `${neighbor.gridX},${neighbor.gridY}`;
+        if (!visited.has(key)) {
+          visited.add(key);
+          queue.push([...path, neighbor]);
+        }
       }
     }
 
+    return [];
+  }
+
+  private drawPath(path: Checkpoint[], originSide: string, targetSide: string, relType: string): void {
+    if (path.length < 2) return;
+
+    const startCp = path[0];
+    const endCp = path[path.length - 1];
+
+    this.drawHorizontalSegment(startCp.x, originSide === 'left' ? startCp.x - 1 : startCp.x + 1, startCp.y);
+    this.place(startCp.x, startCp.y, '+', true);
+
+    for (let i = 1; i < path.length - 1; i++) {
+      const cp = path[i];
+      this.place(cp.x, cp.y, '+', true);
+      
+      const prev = path[i - 1];
+      const next = path[i + 1];
+      
+      if (prev.y === cp.y && next.y === cp.y) {
+        this.drawHorizontalSegment(prev.x, next.x, cp.y);
+      } else if (prev.x === cp.x && next.x === cp.x) {
+        this.drawVerticalSegment(prev.y, next.y, cp.x);
+      }
+    }
+
+    const lastCp = path[path.length - 2];
+    const finalCp = path[path.length - 1];
+    this.place(finalCp.x, finalCp.y, '+', true);
+    
+    if (lastCp.y === finalCp.y) {
+      this.drawHorizontalSegment(lastCp.x, finalCp.x, finalCp.y);
+    } else if (lastCp.x === finalCp.x) {
+      this.drawVerticalSegment(lastCp.y, finalCp.y, finalCp.x);
+    }
+
+    this.drawHorizontalSegment(finalCp.x, targetSide === 'left' ? finalCp.x - 1 : finalCp.x + 1, finalCp.y);
+  }
+
+  private drawHorizontalSegment(x1: number, x2: number, y: number): void {
     const minX = Math.min(x1, x2);
     const maxX = Math.max(x1, x2);
-    return minX + Math.floor((maxX - minX) / 2);
+    for (let x = minX; x <= maxX; x++) {
+      if (!this.tableBounds.has(`${x},${y}`)) {
+        this.place(x, y, '-', true);
+        this.markOccupied(x, y);
+      }
+    }
+  }
+
+  private drawVerticalSegment(y1: number, y2: number, x: number): void {
+    const minY = Math.min(y1, y2);
+    const maxY = Math.max(y1, y2);
+    for (let y = minY; y <= maxY; y++) {
+      if (!this.tableBounds.has(`${x},${y}`)) {
+        this.place(x, y, '|', true);
+        this.markOccupied(x, y);
+      }
+    }
   }
 
   private getRelationshipType(sourceTd: TableData, targetTd: TableData, fk: unknown): string {
@@ -92,31 +205,32 @@ export class LineRenderer {
     targetTd: TableData,
     fk: unknown
   ): void {
-    const originX = origin.x;
-    const originY = origin.y;
     const originSide = origin.side || 'right';
-    const targetX = target.x;
-    const targetY = target.y;
     const targetSide = target.side || 'right';
-
-    const sameRow = this.areInSameRow(sourceTd, targetTd);
-    const sameY = originY === targetY;
 
     const relType = this.getRelationshipType(sourceTd, targetTd, fk);
 
-    if (sameRow && sameY) {
-      this.drawHorizontalConnector(originX, originSide, targetX, targetSide, originY, sourceTd, targetTd, fk, relType);
-    } else {
-      this.drawLShapedConnector(originX, originSide, targetX, targetSide, originY, targetY, sourceTd, targetTd, fk, relType);
+    if (this.grid) {
+      const sourceCheckpoint = this.getCheckpointForTableEdge(sourceTd.table.name, originSide === 'left' ? 'left' : 'right');
+      const targetCheckpoint = this.getCheckpointForTableEdge(targetTd.table.name, targetSide === 'left' ? 'left' : 'right');
+
+      if (sourceCheckpoint && targetCheckpoint) {
+        const path = this.findPathBFS(sourceCheckpoint, targetCheckpoint);
+        if (path.length > 0) {
+          this.drawPath(path, originSide, targetSide, relType);
+          this.drawLabel(origin.x, target.x, origin.y, target.y, label);
+          return;
+        }
+      }
     }
 
-    this.drawLabel(originX, targetX, originY, targetY, label);
-  }
+    if (origin.y === target.y) {
+      this.drawHorizontalConnector(origin.x, originSide, target.x, targetSide, origin.y, sourceTd, targetTd, fk, relType);
+    } else {
+      this.drawLShapedConnectorFallback(origin.x, originSide, target.x, targetSide, origin.y, target.y, sourceTd, targetTd, fk, relType);
+    }
 
-  private areInSameRow(sourceTd: TableData, targetTd: TableData): boolean {
-    const sourceRow = Math.floor(this.tableData.indexOf(sourceTd) / (this.gridMeta?.numTables?.cols || 2));
-    const targetRow = Math.floor(this.tableData.indexOf(targetTd) / (this.gridMeta?.numTables?.cols || 2));
-    return sourceRow === targetRow;
+    this.drawLabel(origin.x, target.x, origin.y, target.y, label);
   }
 
   private drawHorizontalConnector(
@@ -132,6 +246,19 @@ export class LineRenderer {
   ): void {
     const minX = Math.min(originX, targetX);
     const maxX = Math.max(originX, targetX);
+
+    let hasTableConflict = false;
+    for (let x = minX; x <= maxX; x++) {
+      if (this.tableBounds.has(`${x},${y}`)) {
+        hasTableConflict = true;
+        break;
+      }
+    }
+
+    if (hasTableConflict) {
+      this.drawLShapedConnectorFallback(originX, originSide, targetX, targetSide, y, y, sourceTd, targetTd, fk, relType);
+      return;
+    }
 
     for (let x = minX; x <= maxX; x++) {
       this.place(x, y, '-', true);
@@ -150,7 +277,44 @@ export class LineRenderer {
     }
   }
 
-  private drawLShapedConnector(
+  public findAvailableVerticalX(preferredX: number, minY: number, maxY: number): number {
+    let verticalX = preferredX;
+    for (let offset = 0; offset < 50; offset++) {
+      let valid = true;
+      let hasOccupied = false;
+      for (let y = minY; y <= maxY; y++) {
+        if (this.tableBounds.has(`${verticalX},${y}`)) {
+          valid = false;
+          break;
+        }
+        if (this.occupiedSegments.has(`${verticalX},${y}`)) {
+          hasOccupied = true;
+        }
+      }
+      if (valid && !hasOccupied) return verticalX;
+      if (valid) {
+        for (let x = verticalX + 1; x < verticalX + 50; x++) {
+          let xValid = true;
+          let xHasOccupied = false;
+          for (let y = minY; y <= maxY; y++) {
+            if (this.tableBounds.has(`${x},${y}`)) {
+              xValid = false;
+              break;
+            }
+            if (this.occupiedSegments.has(`${x},${y}`)) {
+              xHasOccupied = true;
+            }
+          }
+          if (xValid && !xHasOccupied) return x;
+        }
+        return verticalX;
+      }
+      verticalX++;
+    }
+    return verticalX;
+  }
+
+  private drawLShapedConnectorFallback(
     originX: number,
     originSide: string,
     targetX: number,
@@ -162,12 +326,24 @@ export class LineRenderer {
     fk: unknown,
     relType: string
   ): void {
-    const spacingCenterX = this.getSpacingColumnCenterX(originX, originSide, targetX, targetSide);
-
     const minY = Math.min(originY, targetY);
     const maxY = Math.max(originY, targetY);
 
-    const verticalX = this.findAvailableVerticalX(spacingCenterX, minY, maxY, originX, originY, targetX, targetY);
+    let verticalX = Math.floor((originX + targetX) / 2);
+    for (let offset = 0; offset < 50; offset++) {
+      let valid = true;
+      for (let y = minY; y <= maxY; y++) {
+        if (this.tableBounds.has(`${verticalX},${y}`)) {
+          valid = false;
+          break;
+        }
+      }
+      if (valid) break;
+      verticalX++;
+      if (verticalX > Math.max(originX, targetX)) {
+        verticalX = Math.min(originX, targetX) - 1;
+      }
+    }
 
     const minX = Math.min(originX, verticalX);
     const maxX = Math.max(originX, verticalX);
@@ -201,73 +377,6 @@ export class LineRenderer {
       this.place(sourceMarkerX, originY, '*', true);
       this.place(targetMarkerX, targetY, targetSide === 'left' ? '>' : '<', true);
     }
-  }
-
-  private findAvailableVerticalX(
-    preferredX: number,
-    minY: number,
-    maxY: number,
-    originX: number,
-    originY: number,
-    targetX: number,
-    targetY: number
-  ): number {
-    const candidates: number[] = [];
-    for (let offset = 0; offset < 40; offset++) {
-      candidates.push(preferredX + offset);
-      if (offset > 0) candidates.push(preferredX - offset);
-    }
-
-    let bestX = preferredX;
-    let bestLineConflicts = Infinity;
-    let foundTableFreeX = false;
-
-    for (const x of candidates) {
-      let tableConflict = false;
-      let lineConflicts = 0;
-
-      for (let y = minY; y <= maxY; y++) {
-        if (this.tableBounds.has(`${x},${y}`)) {
-          tableConflict = true;
-          break;
-        }
-        if (this.occupiedSegments.has(`${x},${y}`)) {
-          lineConflicts++;
-        }
-      }
-      if (tableConflict) continue;
-
-      const minOX = Math.min(originX, x);
-      const maxOX = Math.max(originX, x);
-      for (let hx = minOX; hx <= maxOX; hx++) {
-        if (hx === originX) continue;
-        if (this.tableBounds.has(`${hx},${originY}`)) {
-          tableConflict = true;
-          break;
-        }
-      }
-      if (tableConflict) continue;
-
-      const minTX = Math.min(targetX, x);
-      const maxTX = Math.max(targetX, x);
-      for (let hx = minTX; hx <= maxTX; hx++) {
-        if (hx === targetX) continue;
-        if (this.tableBounds.has(`${hx},${targetY}`)) {
-          tableConflict = true;
-          break;
-        }
-      }
-      if (tableConflict) continue;
-
-      if (lineConflicts === 0) return x;
-      if (!foundTableFreeX || lineConflicts < bestLineConflicts) {
-        bestLineConflicts = lineConflicts;
-        bestX = x;
-        foundTableFreeX = true;
-      }
-    }
-
-    return bestX;
   }
 
   private drawLabel(originX: number, targetX: number, originY: number, targetY: number, label: string): void {

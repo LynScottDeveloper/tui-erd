@@ -1,4 +1,4 @@
-import { Table, TablePosition, GridMeta, TableData, RenderOptions } from '../types';
+import { Table, TablePosition, GridMeta, TableData, RenderOptions, Grid } from '../types';
 import { TableRenderer } from './table-renderer';
 import { LineRenderer } from './line-renderer';
 
@@ -17,7 +17,8 @@ export class ERDRenderer {
     tables: Table[],
     positions: Map<string, TablePosition>,
     gridMeta: GridMeta | null,
-    options: RenderOptions = {}
+    options: RenderOptions = {},
+    grid?: Grid
   ): string {
     if (!tables || tables.length === 0) {
       return 'No tables found in schema.';
@@ -37,7 +38,7 @@ export class ERDRenderer {
       };
     });
 
-    const output = this.formatOutput(tableData, gridMeta);
+    const output = this.formatOutput(tableData, gridMeta, grid);
 
     if (this.statsEnabled) {
       const stats = this.calculateStats(tables, options.dbType || 'sqlite');
@@ -47,7 +48,7 @@ export class ERDRenderer {
     return output;
   }
 
-  private formatOutput(tableData: TableData[], gridMeta: GridMeta | null): string {
+  private formatOutput(tableData: TableData[], gridMeta: GridMeta | null, grid?: Grid): string {
     const maxY = Math.max(...tableData.map(t => t.pos.y + t.height));
     const maxX = gridMeta ? gridMeta.maxWidth + 50 : 150;
 
@@ -66,20 +67,30 @@ export class ERDRenderer {
       }
     }
 
-    const lineRenderer = new LineRenderer(gridMeta, charGrid, tableBounds, tableData);
+    const lineRenderer = new LineRenderer(gridMeta, charGrid, tableBounds, tableData, grid);
+
+    const usedYs: number[] = [];
 
     for (const td of tableData) {
       for (const fk of td.table.foreignKeys) {
         const refTd = tableData.find(t => t.table.name === fk.references.table);
         if (!refTd) continue;
 
-        const fkY = this.tableRenderer.getColumnY(td.table, fk.column, td.pos.y);
+        let fkY = this.tableRenderer.getColumnY(td.table, fk.column, td.pos.y);
         const pkY = this.tableRenderer.getColumnY(refTd.table, fk.references.column, refTd.pos.y);
+
+        if (usedYs.includes(fkY)) {
+          const offset = usedYs.filter(y => Math.abs(y - fkY) < 3).length;
+          fkY = fkY + offset;
+        }
+        usedYs.push(fkY);
 
         const sourceLeft = td.pos.x;
         const sourceRight = td.pos.x + td.renderedWidth;
         const targetLeft = refTd.pos.x;
         const targetRight = refTd.pos.x + refTd.renderedWidth;
+
+        console.log(`[options] ${td.table.name} -> ${refTd.table.name}: sourceLeft=${sourceLeft}, sourceRight=${sourceRight}, targetLeft=${targetLeft}, targetRight=${targetRight}`);
 
         const options = [
           { sX: sourceRight, sSide: 'right', tX: targetLeft, tSide: 'left' },

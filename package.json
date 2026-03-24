@@ -24,6 +24,10 @@
     "start:js": "node src/index.js",
     "start:sqlite": "node dist/index.js -f ./sample/sqlite-schema.sql --type sqlite",
     "start:postgres": "node dist/index.js -f ./sample/postgres-schema.sql --type postgres",
+    "start:mysql": "node dist/index.js -f ./sample/mysql-schema.sql --type mysql",
+    "start:sqlserver": "node dist/index.js -f ./sample/sqlserver-schema.sql --type sqlserver",
+    "start:oracle": "node dist/index.js -f ./sample/oracle-schema.sql --type oracle",
+    "start:mariadb": "node dist/index.js -f ./sample/mariadb-schema.sql --type mariadb",
     "test": "jest",
     "test:watch": "jest --watch",
     "prepublishOnly": "npm run build"

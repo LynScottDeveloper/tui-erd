@@ -133,3 +133,45 @@ export interface LayoutOptions {
   spacingWidth?: number;
   spacingHeight?: number;
 }
+
+export enum CellType {
+  TABLE = 'TABLE',
+  SPACING = 'SPACING',
+  CHECKPOINT = 'CHECKPOINT'
+}
+
+export interface Cell {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  type: CellType;
+  gridX: number;
+  gridY: number;
+}
+
+export interface Checkpoint {
+  x: number;
+  y: number;
+  gridX: number;
+  gridY: number;
+  neighbors: Checkpoint[];
+}
+
+export interface Grid {
+  cells: Cell[][];
+  checkpoints: Checkpoint[];
+  tablePositions: Map<string, { cellX: number; cellY: number; x: number; y: number }>;
+  cellWidth: number;
+  cellHeight: number;
+  spacingWidth: number;
+  spacingHeight: number;
+  totalWidth: number;
+  totalHeight: number;
+}
+
+export interface PathPoint {
+  x: number;
+  y: number;
+  checkpoint: Checkpoint;
+}

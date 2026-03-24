@@ -4,8 +4,11 @@ import { CLIOptions } from "../parser";
 import { loadConfig } from "../../config";
 import { parseSql } from "../../parser/sql-parser";
 import { LayoutEngine } from "../../layout/layout-engine";
+import { GridLayoutEngine } from "../../layout/grid-layout";
 import { ERDRenderer } from "../../renderer/erd-renderer";
 import { parseBooleanValue } from "../../utils/boolean-parser";
+
+const SUPPORTED_DATABASES = ['sqlite', 'mysql', 'postgres', 'oracle', 'sqlserver', 'mariadb'];
 
 function error(message: string): never {
   console.error(`Error: ${message}`);
@@ -33,8 +36,8 @@ export const renderAction = {
       error(`File not found: ${filePath}`);
     }
 
-    if (opts.type !== "sqlite") {
-      error(`Unsupported database type: ${opts.type}. Currently only 'sqlite' is supported.`);
+    if (!SUPPORTED_DATABASES.includes(opts.type)) {
+      error(`Unsupported database type: ${opts.type}. Supported: ${SUPPORTED_DATABASES.join(', ')}`);
     }
 
     let sqlContent: string;
@@ -46,16 +49,43 @@ export const renderAction = {
 
     let ir;
     try {
-      ir = parseSql(sqlContent);
+      ir = parseSql(sqlContent, { dbType: opts.type as any });
     } catch (err) {
       error(`SQL parsing error: ${(err as Error).message}`);
     }
 
-    const layoutEngine = new LayoutEngine({
-      maxWidth: config.maxWidth,
-    });
+    const useGridLayout = true;
+    let positions;
+    let gridMeta;
+    let grid;
 
-    const { positions, gridMeta } = layoutEngine.layout(ir.tables);
+    if (useGridLayout) {
+      const gridLayoutEngine = new GridLayoutEngine({
+        maxWidth: config.maxWidth,
+      });
+
+      const result = gridLayoutEngine.layout(ir.tables);
+      positions = result.positions;
+      grid = result.grid;
+      
+      gridMeta = {
+        numTables: { 
+          cols: Math.floor((grid.cells[0].length - 1) / 2),
+          rows: Math.floor((grid.cells.length - 1) / 2)
+        },
+        tableCell: { width: grid.cellWidth, height: grid.cellHeight },
+        spacing: { width: grid.spacingWidth, height: grid.spacingHeight },
+        maxWidth: config.maxWidth,
+      };
+    } else {
+      const layoutEngine = new LayoutEngine({
+        maxWidth: config.maxWidth,
+      });
+
+      const result = layoutEngine.layout(ir.tables);
+      positions = result.positions;
+      gridMeta = result.gridMeta;
+    }
 
     const renderer = new ERDRenderer({
       color: config.color,
@@ -65,7 +95,7 @@ export const renderAction = {
 
     const output = renderer.render(ir.tables, positions, gridMeta, {
       dbType: opts.type,
-    });
+    }, grid);
     console.log(output);
   },
 };
