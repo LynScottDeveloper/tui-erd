@@ -1,5 +1,6 @@
 import { Table, TablePosition, LayoutOptions, Grid, CellType, Cell, Checkpoint } from '../types';
 import { findPathBFS } from '../utils/pathfinding';
+import { DEFAULT_MAX_COLUMNS } from '../constants';
 
 export class LayoutEngine {
   private maxWidth: number;
@@ -18,7 +19,15 @@ export class LayoutEngine {
     }
 
     const numTables = tables.length;
-    const cols = numTables <= 2 ? numTables : Math.ceil(Math.sqrt(numTables));
+    
+    // Determine max columns based on maxWidth
+    let maxCols = DEFAULT_MAX_COLUMNS;
+    if (this.maxWidth > 80) {
+      maxCols = Math.floor(this.maxWidth / 25);
+    }
+    
+    const preferredCols = numTables <= 2 ? numTables : Math.ceil(Math.sqrt(numTables));
+    const cols = Math.min(preferredCols, maxCols);
     const rows = Math.ceil(numTables / cols);
 
     const tableWidths = new Map<string, number>(tables.map(t => [t.name, this.calculateTableWidth(t)]));
@@ -279,5 +288,93 @@ export class LayoutEngine {
 
   getTableHeight(table: Table): number {
     return 3 + table.columns.length + 1;
+  }
+
+  getBestLayout(tables: Table[]): { positions: Map<string, TablePosition>; grid: Grid } {
+    if (tables.length <= 1) return this.layout(tables);
+
+    let bestResult = this.layout(tables);
+    let bestCost = this.calculateLayoutCost(tables, bestResult.positions, bestResult.grid);
+
+    // Increase number of tests to the number of tables * 2 (min 10)
+    const numTrials = Math.max(10, tables.length * 2);
+
+    for (let i = 0; i < numTrials; i++) {
+      const shuffled = this.shuffle([...tables]);
+      const result = this.layout(shuffled);
+      const cost = this.calculateLayoutCost(shuffled, result.positions, result.grid);
+
+      if (cost < bestCost) {
+        bestCost = cost;
+        bestResult = result;
+      }
+    }
+
+    return bestResult;
+  }
+
+  private calculateLayoutCost(tables: Table[], positions: Map<string, TablePosition>, _grid: Grid): number {
+    let cost = 0;
+    const rowUsage = new Map<number, number>();
+    const colUsage = new Map<number, number>();
+
+    for (const table of tables) {
+      const pos = positions.get(table.name);
+      if (!pos) continue;
+
+      for (const fk of table.foreignKeys) {
+        const targetPos = positions.get(fk.references.table);
+        if (!targetPos) continue;
+
+        // Grid-based distance
+        const dx = Math.abs(pos.gridCol - targetPos.gridCol);
+        const dy = Math.abs(pos.gridRow - targetPos.gridRow);
+        const distance = dx + dy;
+
+        // Track "alleys" these lines pass through to estimate congestion
+        const minX = Math.min(pos.gridCol, targetPos.gridCol);
+        const maxX = Math.max(pos.gridCol, targetPos.gridCol);
+        const minY = Math.min(pos.gridRow, targetPos.gridRow);
+        const maxY = Math.max(pos.gridRow, targetPos.gridRow);
+
+        for (let x = minX; x <= maxX; x++) {
+          colUsage.set(x, (colUsage.get(x) || 0) + 1);
+        }
+        for (let y = minY; y <= maxY; y++) {
+          rowUsage.set(y, (rowUsage.get(y) || 0) + 1);
+        }
+
+        // Cost increases with distance
+        cost += distance * 10;
+
+        // Big penalty for being far away on both axes (diagonals are harder to route)
+        if (dx > 0 && dy > 0) {
+          cost += 20;
+        }
+
+        // Heavy penalty for long-distance jumps that cross many cells
+        if (distance > 3) {
+          cost += 100;
+        }
+      }
+    }
+
+    // Apply penalties for parallel line congestion (> 2 relationships sharing same lane)
+    rowUsage.forEach(count => {
+      if (count > 2) cost += (count - 2) * 50;
+    });
+    colUsage.forEach(count => {
+      if (count > 2) cost += (count - 2) * 50;
+    });
+
+    return cost;
+  }
+
+  private shuffle<T>(array: T[]): T[] {
+    for (let i = array.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [array[i], array[j]] = [array[j], array[i]];
+    }
+    return array;
   }
 }

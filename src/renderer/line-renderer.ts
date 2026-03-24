@@ -15,6 +15,8 @@ export class LineRenderer {
   private grid: Grid | null;
   private segmentOccupancy: Map<string, number>;
   private checkpointOccupancy: Map<string, number>;
+  private currentRelId: number;
+  private relationshipMap: Map<string, number>;
 
   constructor(
     charGrid: string[][],
@@ -29,6 +31,8 @@ export class LineRenderer {
     this.grid = grid || null;
     this.segmentOccupancy = new Map();
     this.checkpointOccupancy = new Map();
+    this.currentRelId = 0;
+    this.relationshipMap = new Map();
   }
 
   private place(x: number, y: number, ch: string, overwrite = false): void {
@@ -50,8 +54,9 @@ export class LineRenderer {
 
     if (overwrite || getPriority(ch) >= getPriority(current)) {
       this.charGrid[y][x] = ch;
-      if (ch === '-' || ch === '|' || ch === '+') {
+      if (ch === '-' || ch === '|' || ch === '+' || ch === '*' || ch === '>' || ch === '<') {
         this.markOccupied(x, y);
+        this.relationshipMap.set(`${x},${y}`, this.currentRelId);
       }
     }
   }
@@ -213,11 +218,12 @@ export class LineRenderer {
     origin: ConnectionPoint,
     target: ConnectionPoint,
     label: string,
-    direction: string,
+    _direction: string,
     sourceTd: TableData,
     targetTd: TableData,
     fk: unknown
   ): void {
+    this.currentRelId++;
     const originSide = origin.side || 'right';
     const targetSide = target.side || 'right';
 
@@ -248,6 +254,10 @@ export class LineRenderer {
     this.place(targetMarkerX, target.y, targetSide === 'left' ? '>' : '<', true);
 
     this.drawLabel(origin, target, label);
+  }
+
+  getRelationshipMap(): Map<string, number> {
+    return this.relationshipMap;
   }
 
   private drawLabel(origin: ConnectionPoint, target: ConnectionPoint, label: string): void {

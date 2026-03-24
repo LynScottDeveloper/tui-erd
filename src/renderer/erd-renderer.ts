@@ -120,6 +120,12 @@ export class ERDRenderer {
       }
     }
 
+    const relMap = lineRenderer.getRelationshipMap();
+
+    if (this.colorEnabled) {
+      return '\n\n' + this.applyColors(charGrid, tableBounds, relMap) + '\n\n';
+    }
+
     const lines: string[] = [];
     for (let y = 0; y < charGrid.length; y++) {
       const line = charGrid[y].join('');
@@ -128,34 +134,61 @@ export class ERDRenderer {
       }
     }
 
-    if (this.colorEnabled) {
-      return '\n\n' + this.applyColors(lines, tableData) + '\n\n';
-    }
-
     return '\n\n' + lines.join('\n') + '\n\n';
   }
 
-  private applyColors(lines: string[], _tableData: TableData[]): string {
+  private applyColors(charGrid: string[][], tableBounds: Set<string>, relMap: Map<string, number>): string {
     const PK_COLOR = '\x1b[38;5;82m';
     const FK_COLOR = '\x1b[38;5;75m';
     const RESET = '\x1b[0m';
+    
+    const REL_COLORS = [
+      '\x1b[38;5;75m',   // Light Blue
+      '\x1b[38;5;202m',  // Orange
+      '\x1b[38;5;226m',  // Yellow
+      '\x1b[38;5;201m',  // Magenta
+      '\x1b[38;5;51m',   // Cyan
+      '\x1b[38;5;214m',  // Gold
+      '\x1b[38;5;117m',  // Light Sky Blue
+      '\x1b[38;5;157m',  // Seafoam Green
+      '\x1b[38;5;219m',  // Hot Pink
+    ];
 
     const result: string[] = [];
-    for (const line of lines) {
-      let coloredLine = line;
+    for (let y = 0; y < charGrid.length; y++) {
+      let coloredLine = '';
+      let hasContent = false;
 
-      if (line.includes('*')) {
-        const match = line.match(/(\| \*) /);
-        if (match) {
-          coloredLine = coloredLine.replace(/\| \* /g, '| ' + PK_COLOR + '* ' + RESET);
+      for (let x = 0; x < charGrid[y].length; x++) {
+        const char = charGrid[y][x];
+        const isTable = tableBounds.has(`${x},${y}`);
+        const relId = relMap.get(`${x},${y}`);
+
+        if (isTable) {
+          coloredLine += char;
+        } else if (relId !== undefined && char !== ' ') {
+          const color = REL_COLORS[relId % REL_COLORS.length];
+          coloredLine += color + char + RESET;
+        } else {
+          coloredLine += char;
         }
+
+        if (char !== ' ') hasContent = true;
       }
 
-      if (line.includes('(FK)')) {
-        coloredLine = coloredLine.replace(/\(FK\)/g, FK_COLOR + '(FK)' + RESET);
+      if (hasContent) {
+        let finalLine = coloredLine.trimEnd();
+        
+        // Post-process table-specific markers (PK/FK)
+        if (finalLine.includes('*')) {
+          finalLine = finalLine.replace(/\| \* /g, '| ' + PK_COLOR + '* ' + RESET);
+        }
+        if (finalLine.includes('(FK)')) {
+          finalLine = finalLine.replace(/\(FK\)/g, FK_COLOR + '(FK)' + RESET);
+        }
+        
+        result.push(finalLine);
       }
-
-      result.push(coloredLine);
     }
 
     return result.join('\n');

@@ -57,7 +57,9 @@ export const renderAction = {
       maxWidth: config.maxWidth,
     });
 
-    const { positions, grid } = layoutEngine.layout(ir.tables);
+    const { positions, grid } = config.layout === "auto" 
+      ? layoutEngine.getBestLayout(ir.tables)
+      : layoutEngine.layout(ir.tables);
 
     const renderer = new ERDRenderer({
       color: config.color,

@@ -38,3 +38,4 @@ export const APP_NAME = pkg.name;
 export const APP_VERSION = pkg.version;
 export const APP_AUTHOR = pkg.author;
 export const APP_DESCRIPTION = pkg.description;
+export const DEFAULT_MAX_COLUMNS = 3;
