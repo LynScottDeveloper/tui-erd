@@ -42,32 +42,10 @@ const sql_parser_1 = require("./parser/sql-parser");
 const layout_engine_1 = require("./layout/layout-engine");
 const erd_renderer_1 = require("./renderer/erd-renderer");
 const boolean_parser_1 = require("./utils/boolean-parser");
-function showHelp() {
-    console.log(`
-Terminal ER Diagram Generator - Parse SQL schemas and render ERDs
-
-Usage: tui-erd [options]
-
-Options:
-  -f, --file <path>        Path to SQL schema file
-  -t, --type <type>        Database type (sqlite, mysql, postgres) (default: sqlite)
-  -c, --color [value]     Enable/disable colors (on/off, default: on)
-  -s, --stats [value]     Enable/disable stats display (on/off, default: off)
-  --theme <theme>          Color theme (dark, light)
-  --max-width <columns>    Maximum width in columns
-  --layout <type>          Layout type (auto)
-  -h, --help               Display this help information
-  /?                       Display this help information
-
-Example:
-  tui-erd -f schema.sql
-
-Version: 1.0.0
-Author: Lyn Scott
-`);
-}
+const help_1 = require("./utils/help");
+const constants_1 = require("./constants");
 function hasHelpFlag() {
-    return process.argv.some(arg => arg === '-h' || arg === '--help' || arg === '/?');
+    return process.argv.some((arg) => arg === "-h" || arg === "--help" || arg === "/?");
 }
 function error(message) {
     console.error(`Error: ${message}`);
@@ -75,27 +53,29 @@ function error(message) {
 }
 function main() {
     if (hasHelpFlag()) {
-        showHelp();
+        (0, help_1.showHelp)();
         return;
     }
     const program = new commander_1.Command();
     program
-        .name('tui-erd')
-        .description('Terminal ER Diagram Generator - Parse SQL schemas and render ERDs')
-        .version('1.0.0')
-        .requiredOption('-f, --file <path>', 'Path to SQL schema file')
-        .option('-t, --type <type>', 'Database type (sqlite, mysql, postgres)', 'sqlite')
-        .option('-c, --color [value]', 'Enable/disable colors (on/off, default: on)')
-        .option('-s, --stats [value]', 'Enable/disable stats display (on/off, default: off)')
-        .option('--theme <theme>', 'Color theme (dark, light)', undefined)
-        .option('--max-width <columns>', 'Maximum width in columns', undefined)
-        .option('--layout <type>', 'Layout type (auto)', undefined)
+        .name(constants_1.APP_NAME)
+        .description(constants_1.APP_DESCRIPTION)
+        .version(constants_1.APP_VERSION)
+        .requiredOption("-f, --file <path>", "Path to SQL schema file")
+        .option("-t, --type <type>", "Database type (sqlite, mysql, postgres)", "sqlite")
+        .option("-c, --color [value]", "Enable/disable colors (on/off, default: on)")
+        .option("-s, --stats [value]", "Enable/disable stats display (on/off, default: off)")
+        .option("--theme <theme>", "Color theme (dark, light)", undefined)
+        .option("--max-width <columns>", "Maximum width in columns", undefined)
+        .option("--layout <type>", "Layout type (auto)", undefined)
         .parse(process.argv);
     const cliOptions = program.opts();
     const colorValue = (0, boolean_parser_1.parseBooleanValue)(cliOptions.color);
     const statsValue = (0, boolean_parser_1.parseBooleanValue)(cliOptions.stats);
     const cliArgs = {
-        maxWidth: cliOptions.maxWidth ? parseInt(cliOptions.maxWidth, 10) : undefined,
+        maxWidth: cliOptions.maxWidth
+            ? parseInt(cliOptions.maxWidth, 10)
+            : undefined,
         color: colorValue,
         stats: statsValue,
         theme: cliOptions.theme,
@@ -106,12 +86,12 @@ function main() {
     if (!fs.existsSync(filePath)) {
         error(`File not found: ${filePath}`);
     }
-    if (cliOptions.type !== 'sqlite') {
+    if (cliOptions.type !== "sqlite") {
         error(`Unsupported database type: ${cliOptions.type}. Currently only 'sqlite' is supported.`);
     }
     let sqlContent;
     try {
-        sqlContent = fs.readFileSync(filePath, 'utf-8');
+        sqlContent = fs.readFileSync(filePath, "utf-8");
     }
     catch (err) {
         error(`Failed to read file: ${err.message}`);

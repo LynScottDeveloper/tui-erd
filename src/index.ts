@@ -8,6 +8,8 @@ import { parseSql } from "./parser/sql-parser";
 import { LayoutEngine } from "./layout/layout-engine";
 import { ERDRenderer } from "./renderer/erd-renderer";
 import { parseBooleanValue } from "./utils/boolean-parser";
+import { showHelp } from "./utils/help";
+import { APP_NAME, APP_VERSION, APP_AUTHOR, APP_DESCRIPTION } from "./constants";
 
 interface CLIOptions {
   file: string;
@@ -18,31 +20,6 @@ interface CLIOptions {
   maxWidth?: string;
   layout?: string;
   help?: boolean;
-}
-
-function showHelp(): void {
-  console.log(`
-Terminal ER Diagram Generator - Parse SQL schemas and render ERDs
-
-Usage: tui-erd [options]
-
-Options:
-  -f, --file <path>        Path to SQL schema file
-  -t, --type <type>        Database type (sqlite, mysql, postgres) (default: sqlite)
-  -c, --color [value]     Enable/disable colors (on/off, default: on)
-  -s, --stats [value]     Enable/disable stats display (on/off, default: off)
-  --theme <theme>          Color theme (dark, light)
-  --max-width <columns>    Maximum width in columns
-  --layout <type>          Layout type (auto)
-  -h, --help               Display this help information
-  /?                       Display this help information
-
-Example:
-  tui-erd -f schema.sql --type sqlite
-
-Version: 1.0.0
-Author: Lyn Scott
-`);
 }
 
 function hasHelpFlag(): boolean {
@@ -65,11 +42,9 @@ function main(): void {
   const program = new Command();
 
   program
-    .name("tui-erd")
-    .description(
-      "Terminal ER Diagram Generator - Parse SQL schemas and render ERDs",
-    )
-    .version("1.0.0")
+    .name(APP_NAME)
+    .description(APP_DESCRIPTION)
+    .version(APP_VERSION)
     .requiredOption("-f, --file <path>", "Path to SQL schema file")
     .option(
       "-t, --type <type>",
