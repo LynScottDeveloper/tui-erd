@@ -49,15 +49,29 @@ Current limitations:
 
 **Choice:** BFS (Breadth-First Search) from origin checkpoint to target checkpoint, preferring straight-line paths.
 
-**Rationale:** Simpler than A* with comparable results for the grid size. Prioritizing straight paths over diagonal shortcuts keeps diagrams cleaner.
-
-**Alternative considered:** Full A* with weighted costs. Overkill for typical ERDs with <20 tables.
+**Implementation Details:**
+- The graph consists of `Checkpoint` nodes connected to their horizontal and vertical neighbors.
+- BFS will be enhanced to track the incoming direction for each node.
+- When multiple paths reach the same checkpoint, the one with the same direction as the previous step is preferred (to minimize turns).
+- If no path exists through checkpoints, fallback to the legacy L-shaped connector.
 
 ### Decision 5: Line Drawing
 
 **Choice:** Draw straight line segments between consecutive checkpoints, using `-` and `|` characters.
 
-**Rationale:** Matches the existing character-based rendering approach. No diagonal support needed.
+**Implementation Details:**
+- `drawPath(path: Checkpoint[])` iterates through the path.
+- For each segment `(path[i], path[i+1])`:
+  - If `path[i].y === path[i+1].y`, call `drawHorizontalSegment`.
+  - If `path[i].x === path[i+1].x`, call `drawVerticalSegment`.
+- Place a `+` character at each checkpoint that represents a turn in the path.
+- Special handling for the first and last segments to connect to the table edges.
+
+### Decision 6: Integration Strategy
+
+**Choice:** Parallel implementation with a feature toggle (presence of `grid` object).
+
+**Rationale:** Allows testing the new system while keeping the old one functional as a fallback. `ERDRenderer` will check if a `grid` is provided; if so, it uses the new routing. `LayoutEngine` will be updated to return the `Grid` object.
 
 ## Risks / Trade-offs
 

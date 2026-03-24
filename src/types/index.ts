@@ -76,22 +76,6 @@ export interface TablePosition {
   height: number;
 }
 
-export interface GridMeta {
-  numTables: {
-    cols: number;
-    rows: number;
-  };
-  tableCell: {
-    width: number;
-    height: number;
-  };
-  spacing: {
-    width: number;
-    height: number;
-  };
-  maxWidth: number;
-}
-
 export interface RenderOptions {
   color?: boolean;
   stats?: boolean;
@@ -153,6 +137,8 @@ export interface Cell {
 export interface Checkpoint {
   x: number;
   y: number;
+  width: number;
+  height: number;
   gridX: number;
   gridY: number;
   neighbors: Checkpoint[];

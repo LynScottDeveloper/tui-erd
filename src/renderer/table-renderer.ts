@@ -1,4 +1,4 @@
-import { Table, TablePosition, GridMeta } from '../types';
+import { Table, TablePosition } from '../types';
 
 export class TableRenderer {
   calculateWidth(table: Table): number {

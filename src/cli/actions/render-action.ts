@@ -4,7 +4,6 @@ import { CLIOptions } from "../parser";
 import { loadConfig } from "../../config";
 import { parseSql } from "../../parser/sql-parser";
 import { LayoutEngine } from "../../layout/layout-engine";
-import { GridLayoutEngine } from "../../layout/grid-layout";
 import { ERDRenderer } from "../../renderer/erd-renderer";
 import { parseBooleanValue } from "../../utils/boolean-parser";
 
@@ -54,38 +53,11 @@ export const renderAction = {
       error(`SQL parsing error: ${(err as Error).message}`);
     }
 
-    const useGridLayout = true;
-    let positions;
-    let gridMeta;
-    let grid;
+    const layoutEngine = new LayoutEngine({
+      maxWidth: config.maxWidth,
+    });
 
-    if (useGridLayout) {
-      const gridLayoutEngine = new GridLayoutEngine({
-        maxWidth: config.maxWidth,
-      });
-
-      const result = gridLayoutEngine.layout(ir.tables);
-      positions = result.positions;
-      grid = result.grid;
-      
-      gridMeta = {
-        numTables: { 
-          cols: Math.floor((grid.cells[0].length - 1) / 2),
-          rows: Math.floor((grid.cells.length - 1) / 2)
-        },
-        tableCell: { width: grid.cellWidth, height: grid.cellHeight },
-        spacing: { width: grid.spacingWidth, height: grid.spacingHeight },
-        maxWidth: config.maxWidth,
-      };
-    } else {
-      const layoutEngine = new LayoutEngine({
-        maxWidth: config.maxWidth,
-      });
-
-      const result = layoutEngine.layout(ir.tables);
-      positions = result.positions;
-      gridMeta = result.gridMeta;
-    }
+    const { positions, grid } = layoutEngine.layout(ir.tables);
 
     const renderer = new ERDRenderer({
       color: config.color,
@@ -93,9 +65,9 @@ export const renderAction = {
       theme: config.theme,
     });
 
-    const output = renderer.render(ir.tables, positions, gridMeta, {
+    const output = renderer.render(ir.tables, positions, grid, {
       dbType: opts.type,
-    }, grid);
+    });
     console.log(output);
   },
 };

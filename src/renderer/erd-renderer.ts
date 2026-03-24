@@ -1,4 +1,4 @@
-import { Table, TablePosition, GridMeta, TableData, RenderOptions, Grid } from '../types';
+import { Table, TablePosition, TableData, RenderOptions, Grid } from '../types';
 import { TableRenderer } from './table-renderer';
 import { LineRenderer } from './line-renderer';
 
@@ -16,9 +16,8 @@ export class ERDRenderer {
   render(
     tables: Table[],
     positions: Map<string, TablePosition>,
-    gridMeta: GridMeta | null,
-    options: RenderOptions = {},
-    grid?: Grid
+    grid: Grid,
+    options: RenderOptions = {}
   ): string {
     if (!tables || tables.length === 0) {
       return 'No tables found in schema.';
@@ -38,7 +37,7 @@ export class ERDRenderer {
       };
     });
 
-    const output = this.formatOutput(tableData, gridMeta, grid);
+    const output = this.formatOutput(tableData, grid);
 
     if (this.statsEnabled) {
       const stats = this.calculateStats(tables, options.dbType || 'sqlite');
@@ -48,9 +47,9 @@ export class ERDRenderer {
     return output;
   }
 
-  private formatOutput(tableData: TableData[], gridMeta: GridMeta | null, grid?: Grid): string {
+  private formatOutput(tableData: TableData[], grid: Grid): string {
     const maxY = Math.max(...tableData.map(t => t.pos.y + t.height));
-    const maxX = gridMeta ? gridMeta.maxWidth + 50 : 150;
+    const maxX = grid ? grid.totalWidth + 20 : 150;
 
     const charGrid: string[][] = [];
     for (let y = 0; y < maxY + 20; y++) {
@@ -67,7 +66,7 @@ export class ERDRenderer {
       }
     }
 
-    const lineRenderer = new LineRenderer(gridMeta, charGrid, tableBounds, tableData, grid);
+    const lineRenderer = new LineRenderer(charGrid, tableBounds, tableData, grid);
 
     const usedYs: number[] = [];
 
