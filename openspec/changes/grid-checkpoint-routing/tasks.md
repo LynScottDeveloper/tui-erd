@@ -39,7 +39,7 @@
 - [x] 5.1 Update `ERDRenderer` (`src/renderer/erd-renderer.ts`) to pass `grid` to `LineRenderer`
 - [x] 5.2 Update `TableRenderer` and `LayoutEngine` for interleaved grid cells
 - [x] 5.3 Update existing `line-renderer.test.ts` and `layout-engine.test.ts`
-- [ ] 5.4 Add more comprehensive tests for complex schemas
+- [x] 5.4 Add more comprehensive tests for complex schemas
 
 ## 6. Cleanup and Verification
 
