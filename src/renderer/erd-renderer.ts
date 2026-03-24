@@ -89,8 +89,6 @@ export class ERDRenderer {
         const targetLeft = refTd.pos.x;
         const targetRight = refTd.pos.x + refTd.renderedWidth;
 
-        console.log(`[options] ${td.table.name} -> ${refTd.table.name}: sourceLeft=${sourceLeft}, sourceRight=${sourceRight}, targetLeft=${targetLeft}, targetRight=${targetRight}`);
-
         const options = [
           { sX: sourceRight, sSide: 'right', tX: targetLeft, tSide: 'left' },
           { sX: sourceRight, sSide: 'right', tX: targetRight, tSide: 'right' },

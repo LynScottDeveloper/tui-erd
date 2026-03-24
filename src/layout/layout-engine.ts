@@ -48,6 +48,7 @@ export class LayoutEngine {
     const grid = this.createGrid(gridCellsX, gridCellsY, tableCellWidth, tableCellHeight, effectiveSpacingWidth, effectiveSpacingHeight);
     
     this.placeTablesInCells(tables, tableWidths, tableHeights, grid);
+    this.cleanupEmptyTableCells(grid);
     this.calculateCheckpointPositions(grid);
     this.buildGridGraph(grid);
 
@@ -160,8 +161,19 @@ export class LayoutEngine {
 
     for (let i = 0; i < tables.length; i++) {
       const table = tables[i];
-      const tableCol = i % cols;
       const tableRow = Math.floor(i / cols);
+      const tablesInRow = Math.min(cols, tables.length - tableRow * cols);
+      const iInRow = i % cols;
+
+      let tableCol = iInRow;
+      if (tablesInRow < cols) {
+        // Distribute tables to give more space for relationship lines
+        if (tablesInRow === 1) {
+          tableCol = Math.floor((cols - 1) / 2);
+        } else {
+          tableCol = Math.round(iInRow * (cols - 1) / (tablesInRow - 1));
+        }
+      }
 
       const cellX = tableCol * 2 + 1;
       const cellY = tableRow * 2 + 1;
@@ -177,6 +189,32 @@ export class LayoutEngine {
       const y = cell.y + offsetY;
 
       grid.tablePositions.set(table.name, { cellX, cellY, x, y });
+    }
+  }
+
+  private cleanupEmptyTableCells(grid: Grid): void {
+    const usedCells = new Set<string>();
+    for (const pos of grid.tablePositions.values()) {
+      usedCells.add(`${pos.cellX},${pos.cellY}`);
+    }
+
+    for (let gy = 1; gy < grid.cells.length; gy += 2) {
+      for (let gx = 1; gx < grid.cells[0].length; gx += 2) {
+        if (!usedCells.has(`${gx},${gy}`)) {
+          const cell = grid.cells[gy][gx];
+          cell.type = CellType.CHECKPOINT;
+          
+          grid.checkpoints.push({
+            x: cell.x + Math.floor(cell.width / 2),
+            y: cell.y + Math.floor(cell.height / 2),
+            width: cell.width,
+            height: cell.height,
+            gridX: gx,
+            gridY: gy,
+            neighbors: [],
+          });
+        }
+      }
     }
   }
 
