@@ -245,12 +245,15 @@ export class LayoutEngine {
         x = cell.x + offsetX;
         y = cell.y + offsetY;
       } else {
-        // Compact mode: use grid cell positions (with horizontal padding if any)
+        // Compact mode: center tables in their cells
         const cellX = tableCol * 2;
         const cellY = tableRow * 2;
         const cell = grid.cells[cellY][cellX];
+        const tableHeight = tableHeights.get(table.name) || 5;
         const offsetX = Math.floor((cell.width - tableWidth) / 2);
+        const offsetY = Math.floor((cell.height - tableHeight) / 2);
         x = cell.x + offsetX;
+        y = cell.y + offsetY;
       }
 
       const finalCellX = tableCol * 2;

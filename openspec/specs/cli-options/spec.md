@@ -18,3 +18,37 @@ The CLI SHALL support a `--random` / `-r` flag to control layout randomization b
 #### Scenario: Help shows random option
 - **WHEN** user runs `tui-erd --help`
 - **THEN** the help output SHALL display the `--random` / `-r` option with description
+
+### Requirement: Layout mode CLI option
+The CLI SHALL support a `--layout` flag to control the layout spacing mode.
+
+#### Scenario: Default spaced layout
+- **WHEN** user runs `tui-erd -f schema.sql` without `--layout` flag
+- **THEN** the system SHALL render the diagram using full width [0..maxWidth] with no horizontal padding
+
+#### Scenario: Explicit spaced layout
+- **WHEN** user runs `tui-erd -f schema.sql --layout=spaced`
+- **THEN** the system SHALL render the diagram using full width [0..maxWidth] with no horizontal padding
+
+#### Scenario: Compact layout mode
+- **WHEN** user runs `tui-erd -f schema.sql --layout=compact`
+- **THEN** the system SHALL render the diagram with reduced spacing between tables without overlapping
+
+#### Scenario: Help shows layout option
+- **WHEN** user runs `tui-erd --help`
+- **THEN** the help output SHALL display the `--layout` option with `spaced` (default) and `compact` values
+
+### Requirement: Debug mode CLI option
+The CLI SHALL support a `-d, --debug` flag to enable debug visualization.
+
+#### Scenario: Debug flag disabled
+- **WHEN** user runs `tui-erd -f schema.sql` without `--debug` flag
+- **THEN** the system SHALL render the diagram normally without debug markers
+
+#### Scenario: Debug flag enabled
+- **WHEN** user runs `tui-erd -f schema.sql --debug` or `tui-erd -f schema.sql -d`
+- **THEN** the system SHALL draw a green '@' character at each checkpoint location
+
+#### Scenario: Help shows debug option
+- **WHEN** user runs `tui-erd --help`
+- **THEN** the help output SHALL display the `-d, --debug` option

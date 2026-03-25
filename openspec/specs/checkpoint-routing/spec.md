@@ -13,18 +13,29 @@ All relationship lines SHALL route from origin to target by passing through chec
 
 #### Scenario: L-shaped routing with checkpoints
 - **WHEN** origin and target require both horizontal and vertical movement
-- **THEN** line routes through corner checkpoints at cell intersections
+- **THEN** line routes through corner checkpoints at cell intersections in L-shape
 
 ### Requirement: Pathfinding via BFS
 The system SHALL use Breadth-First Search to find a path through checkpoints from origin to target.
 
 #### Scenario: Shortest path found
 - **WHEN** multiple paths exist between origin and target
-- **THEN** BFS returns the shortest path (fewest checkpoints)
+- **THEN** BFS returns the path with fewest turns and shortest length
 
 #### Scenario: Direct path available
 - **WHEN** origin and target checkpoints are adjacent
 - **THEN** line draws directly between them
+
+### Requirement: Checkpoint Grid Alignment
+Checkpoints SHALL be positioned at grid cell intersections that align with table edges, ensuring predictable routing paths.
+
+#### Scenario: Spaced layout mode
+- **WHEN** layout mode is `spaced`
+- **THEN** checkpoint grid SHALL be rebuilt after table positions are finalized to ensure alignment
+
+#### Scenario: Compact layout mode
+- **WHEN** layout mode is `compact`
+- **THEN** checkpoints SHALL use the spacing cell positions from the grid with horizontal padding
 
 ### Requirement: Line Drawing Through Checkpoints
 The system SHALL draw straight line segments (`-` or `|`) between consecutive points in the path.
