@@ -26,7 +26,7 @@ export function parseArgs(): CLIOptions {
     .option("-s, --stats [value]", "Enable/disable stats display (on/off, default: off)")
     .option("--theme <theme>", "Color theme (dark, light)", undefined)
     .option("--max-width <columns>", "Maximum width in columns", undefined)
-    .option("--layout <type>", "Layout type (auto)", undefined)
+    .option("-l, --layout <type>", "Layout type (spaced, compact, default: spaced)", "spaced")
     .option("-r, --random [value]", "Enable/disable random layout optimization (on/off, default: on)", "true")
     .parse(process.argv);
 

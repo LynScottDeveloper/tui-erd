@@ -88,7 +88,7 @@ export interface Config {
   color: boolean;
   stats: boolean;
   theme: 'dark' | 'light';
-  layout: string;
+  layout: 'spaced' | 'compact';
 }
 
 export interface CLIOptions {
@@ -117,6 +117,7 @@ export interface LayoutOptions {
   spacingWidth?: number;
   spacingHeight?: number;
   random?: boolean;
+  layout?: 'spaced' | 'compact';
 }
 
 export enum CellType {

@@ -7,7 +7,7 @@ Currently, the ERD diagram has horizontal padding that reduces the usable width.
 - Remove horizontal padding from the diagram - diagram should start from left edge (column 0) and end at maxWidth (default 80)
 - Modify `--layout` option to accept two values:
   - `spaced` (default): Full width [0..maxWidth] with no horizontal padding
-  - `compact`: Reduced spacing between tables (smaller spacing cells) without overlapping
+  - `compact`: Reduced spacing cells between tables (smaller cells), without overlapping, with horizontal padding added only if there's room after placing tables
 - Update CLI help to document the new layout values
 
 ## Capabilities

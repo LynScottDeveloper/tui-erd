@@ -25,7 +25,7 @@ export const renderAction = {
       color: colorValue,
       stats: statsValue,
       theme: opts.theme as "dark" | "light" | undefined,
-      layout: opts.layout,
+      layout: (opts.layout === 'compact' ? 'compact' : 'spaced') as 'spaced' | 'compact',
     };
 
     const config = loadConfig(cliArgs);
@@ -56,9 +56,10 @@ export const renderAction = {
     const layoutEngine = new LayoutEngine({
       maxWidth: config.maxWidth,
       random: parseBooleanValue(opts.random),
+      layout: config.layout,
     });
 
-    const { positions, grid } = config.layout === "auto" 
+    const { positions, grid } = parseBooleanValue(opts.random) !== false
       ? layoutEngine.getBestLayout(ir.tables)
       : layoutEngine.layout(ir.tables);
 

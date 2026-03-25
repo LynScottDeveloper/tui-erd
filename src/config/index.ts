@@ -8,7 +8,7 @@ const DEFAULT_CONFIG: Config = {
   color: true,
   stats: false,
   theme: 'dark',
-  layout: 'auto',
+  layout: 'spaced',
 };
 
 const CONFIG_FILENAME = '.tui-erd.config.json';
@@ -56,7 +56,7 @@ export function loadConfig(cliOverrides: Partial<Config> = {}): Config {
     result.theme = cliOverrides.theme;
   }
   if (cliOverrides.layout !== undefined) {
-    result.layout = cliOverrides.layout;
+    result.layout = cliOverrides.layout as 'spaced' | 'compact';
   }
 
   if (!['dark', 'light'].includes(result.theme)) {

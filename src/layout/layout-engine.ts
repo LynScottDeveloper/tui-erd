@@ -7,12 +7,14 @@ export class LayoutEngine {
   private defaultSpacingWidth: number;
   private defaultSpacingHeight: number;
   private random: boolean;
+  private layoutType: 'spaced' | 'compact';
 
   constructor(options: LayoutOptions = {}) {
     this.maxWidth = options.maxWidth || 120;
     this.defaultSpacingWidth = options.spacingWidth || 10;
     this.defaultSpacingHeight = options.spacingHeight || 4;
     this.random = options.random !== false;
+    this.layoutType = options.layout || 'spaced';
   }
 
   layout(tables: Table[]): { positions: Map<string, TablePosition>; grid: Grid } {
@@ -41,14 +43,36 @@ export class LayoutEngine {
     const tableCellWidth = maxTableWidth + 2;
     const tableCellHeight = maxTableHeight + 2;
 
-    // Dynamically adjust spacing to fill maxWidth better
+    // Adjust spacing based on layout mode
     const totalTableWidth = cols * tableCellWidth;
     const remainingWidth = Math.max(0, this.maxWidth - totalTableWidth);
-    const spacingWidth = Math.min(
-      Math.floor(remainingWidth / (cols + 1)),
-      25 // Cap spacing to avoid excessive gaps
-    );
-    const effectiveSpacingWidth = Math.max(spacingWidth, this.defaultSpacingWidth);
+    
+    let effectiveSpacingWidth: number;
+    let horizontalPadding = 0;
+
+    if (this.layoutType === 'spaced') {
+      // Spaced mode: use full width, tables span from 0 to maxWidth
+      // Distribute available space evenly: remaining space / (cols + 1) gaps
+      const availableForSpacing = Math.max(0, this.maxWidth - cols * tableCellWidth);
+      effectiveSpacingWidth = Math.max(1, Math.floor(availableForSpacing / (cols + 1)));
+      
+      // In spaced mode, start grid at x=0 and adjust first table position in placeTablesInCells
+      horizontalPadding = 0;
+    } else {
+      // Compact mode: use smaller spacing cells but keep at least 1 blank space
+      const compactSpacing = Math.floor(this.defaultSpacingWidth * 0.7);
+      const minSpacing = 2;
+      effectiveSpacingWidth = Math.max(compactSpacing, minSpacing);
+      
+      // Calculate total width with compact spacing
+      const totalCompactWidth = cols * tableCellWidth + (cols - 1) * effectiveSpacingWidth;
+      const compactRemainingWidth = Math.max(0, this.maxWidth - totalCompactWidth);
+      
+      // Add horizontal padding only if there's room
+      if (compactRemainingWidth > 0 && cols > 1) {
+        horizontalPadding = Math.floor(compactRemainingWidth / 2);
+      }
+    }
 
     // Also scale height slightly
     const effectiveSpacingHeight = this.defaultSpacingHeight;
@@ -56,7 +80,7 @@ export class LayoutEngine {
     const gridCellsX = cols * 2 + 1;
     const gridCellsY = rows * 2 + 1;
 
-    const grid = this.createGrid(gridCellsX, gridCellsY, tableCellWidth, tableCellHeight, effectiveSpacingWidth, effectiveSpacingHeight);
+    const grid = this.createGrid(gridCellsX, gridCellsY, tableCellWidth, tableCellHeight, effectiveSpacingWidth, effectiveSpacingHeight, horizontalPadding);
     
     this.placeTablesInCells(tables, tableWidths, tableHeights, grid);
     this.cleanupEmptyTableCells(grid);
@@ -99,7 +123,8 @@ export class LayoutEngine {
     tableCellWidth: number, 
     tableCellHeight: number,
     spacingWidth: number,
-    spacingHeight: number
+    spacingHeight: number,
+    horizontalPadding: number = 0
   ): Grid {
     const cells: Cell[][] = [];
     const checkpoints: Checkpoint[] = [];
@@ -110,7 +135,7 @@ export class LayoutEngine {
       const isSpacingRow = gy % 2 === 0;
       const cellHeight = isSpacingRow ? spacingHeight : tableCellHeight;
       
-      let currentX = 0;
+      let currentX = horizontalPadding;
       for (let gx = 0; gx < cellsX; gx++) {
         const isSpacingCol = gx % 2 === 0;
         const cellWidth = isSpacingCol ? spacingWidth : tableCellWidth;
@@ -146,7 +171,7 @@ export class LayoutEngine {
       currentY += cellHeight;
     }
 
-    const totalWidth = cells[0].reduce((sum, cell) => sum + cell.width, 0);
+    const totalWidth = cells[0].reduce((sum, cell) => sum + cell.width, 0) + (horizontalPadding * 2);
     const totalHeight = cells.reduce((sum, row) => sum + row[0].height, 0);
 
     return {
@@ -169,37 +194,84 @@ export class LayoutEngine {
     grid: Grid
   ): void {
     const cols = Math.floor(grid.cells[0].length / 2);
+    const spacingWidth = grid.spacingWidth;
+    const horizontalPadding = grid.cells[0]?.[0]?.x ?? 0;
 
+    // Calculate row heights for y positioning
+    const rows = Math.ceil(tables.length / cols);
+    const rowHeights: number[] = [];
+    for (let r = 0; r < rows; r++) {
+      let maxHeight = 0;
+      for (let c = 0; c < cols; c++) {
+        const idx = r * cols + c;
+        if (idx < tables.length) {
+          const h = tableHeights.get(tables[idx].name) || 5;
+          maxHeight = Math.max(maxHeight, h);
+        }
+      }
+      rowHeights.push(maxHeight + grid.spacingHeight);
+    }
+
+    // Position tables
     for (let i = 0; i < tables.length; i++) {
       const table = tables[i];
       const tableRow = Math.floor(i / cols);
-      const tablesInRow = Math.min(cols, tables.length - tableRow * cols);
-      const iInRow = i % cols;
+      const tableCol = i % cols;
+      const tableWidth = tableWidths.get(table.name) || 10;
 
-      let tableCol = iInRow;
-      if (tablesInRow < cols) {
-        // Distribute tables to give more space for relationship lines
-        if (tablesInRow === 1) {
-          tableCol = Math.floor((cols - 1) / 2);
-        } else {
-          tableCol = Math.round(iInRow * (cols - 1) / (tablesInRow - 1));
-        }
+      let x: number;
+      let y = 0;
+      for (let r = 0; r < tableRow; r++) {
+        y += rowHeights[r];
       }
 
-      const cellX = tableCol * 2 + 1;
-      const cellY = tableRow * 2 + 1;
+      if (this.layoutType === 'spaced') {
+        // Spaced mode: first table at x=0, last table ends at x=maxWidth
+        // Calculate positions manually to span full width
+        const tablesInRow = Math.min(cols, tables.length - tableRow * cols);
+        
+        // Get widths of all tables in this row
+        const rowTableWidths: number[] = [];
+        for (let c = 0; c < tablesInRow; c++) {
+          const idx = tableRow * cols + c;
+          rowTableWidths.push(tableWidths.get(tables[idx].name) || 10);
+        }
+        
+        // Total width of tables in this row
+        const totalTableWidth = rowTableWidths.reduce((a, b) => a + b, 0);
+        
+        // Calculate spacing to fill from 0 to maxWidth
+        // We have (tablesInRow - 1) internal gaps between tables
+        // Total = widths + (tablesInRow - 1) * spacing
+        // spacing = (maxWidth - totalTableWidth) / (tablesInRow - 1)
+        const internalGaps = Math.max(1, tablesInRow - 1);
+        const spacing = Math.floor((this.maxWidth - totalTableWidth) / internalGaps);
+        
+        // Position this table: first at x=0, subsequent with spacing
+        if (tableCol === 0) {
+          x = 0;
+        } else {
+          let sumPrevWidths = 0;
+          for (let c = 0; c < tableCol; c++) {
+            sumPrevWidths += rowTableWidths[c];
+          }
+          x = sumPrevWidths + ((tableCol) * spacing);
+        }
+      } else {
+        // Compact mode: use grid cell positions (with horizontal padding if any)
+        const cellX = tableCol * 2 + 1;
+        const cellY = tableRow * 2 + 1;
+        const cell = grid.cells[cellY][cellX];
+        const offsetX = Math.floor((cell.width - tableWidth) / 2);
+        x = cell.x + offsetX;
+      }
 
-      const cell = grid.cells[cellY][cellX];
-      const tableWidth = tableWidths.get(table.name) || 10;
-      const tableHeight = tableHeights.get(table.name) || 5;
-
-      const offsetX = Math.floor((cell.width - tableWidth) / 2);
-      const offsetY = Math.floor((cell.height - tableHeight) / 2);
-
-      const x = cell.x + offsetX;
-      const y = cell.y + offsetY;
-
-      grid.tablePositions.set(table.name, { cellX, cellY, x, y });
+      grid.tablePositions.set(table.name, { 
+        cellX: tableCol * 2 + 1, 
+        cellY: tableRow * 2 + 1, 
+        x, 
+        y 
+      });
     }
   }
 

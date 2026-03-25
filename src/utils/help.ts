@@ -13,7 +13,7 @@ Options:
   -s, --stats [value]     Enable/disable stats display (on/off, default: off)
   --theme <theme>          Color theme (dark, light)
   --max-width <columns>   Maximum width in columns
-  --layout <type>         Layout type (auto)
+  -l, --layout <type>    Layout type (spaced, compact, default: spaced)
   -r, --random [value]    Enable/disable random layout optimization (on/off, default: on)
   -h, --help              Display this help information
   /?                      Display this help information

@@ -12,11 +12,15 @@ The layout engine SHALL support a `spaced` mode that renders the diagram using t
 - **THEN** there SHALL be no extra horizontal padding beyond spacing between tables
 
 ### Requirement: Compact layout mode
-The layout engine SHALL support a `compact` mode that reduces spacing between tables without creating overlapping.
+The layout engine SHALL support a `compact` mode that uses smaller spacing cells between tables without creating overlapping, and adds horizontal padding only if there's room after placing all tables.
 
-#### Scenario: Compact mode reduces horizontal spacing
+#### Scenario: Compact mode reduces spacing cells
 - **WHEN** layout mode is `compact`
-- **THEN** the horizontal spacing between tables SHALL be reduced compared to spaced mode
+- **THEN** the spacing cells between tables SHALL be smaller compared to spaced mode
+
+#### Scenario: Compact mode adds padding when room available
+- **WHEN** layout mode is `compact` and there is remaining horizontal space after placing all tables
+- **THEN** the system SHALL add horizontal padding evenly distributed
 
 #### Scenario: Compact mode prevents overlapping
 - **WHEN** layout mode is `compact`
