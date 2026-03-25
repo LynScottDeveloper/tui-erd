@@ -55,6 +55,7 @@ export const renderAction = {
 
     const layoutEngine = new LayoutEngine({
       maxWidth: config.maxWidth,
+      random: parseBooleanValue(opts.random),
     });
 
     const { positions, grid } = config.layout === "auto" 

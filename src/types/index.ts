@@ -116,6 +116,7 @@ export interface LayoutOptions {
   maxWidth?: number;
   spacingWidth?: number;
   spacingHeight?: number;
+  random?: boolean;
 }
 
 export enum CellType {

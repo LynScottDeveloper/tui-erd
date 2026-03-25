@@ -9,6 +9,7 @@ export interface CLIOptions {
   theme?: string;
   maxWidth?: string;
   layout?: string;
+  random?: string;
   help?: boolean;
 }
 
@@ -26,6 +27,7 @@ export function parseArgs(): CLIOptions {
     .option("--theme <theme>", "Color theme (dark, light)", undefined)
     .option("--max-width <columns>", "Maximum width in columns", undefined)
     .option("--layout <type>", "Layout type (auto)", undefined)
+    .option("-r, --random [value]", "Enable/disable random layout optimization (on/off, default: on)", "true")
     .parse(process.argv);
 
   return program.opts() as CLIOptions;

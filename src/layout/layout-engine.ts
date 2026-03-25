@@ -6,11 +6,13 @@ export class LayoutEngine {
   private maxWidth: number;
   private defaultSpacingWidth: number;
   private defaultSpacingHeight: number;
+  private random: boolean;
 
   constructor(options: LayoutOptions = {}) {
     this.maxWidth = options.maxWidth || 120;
     this.defaultSpacingWidth = options.spacingWidth || 10;
     this.defaultSpacingHeight = options.spacingHeight || 4;
+    this.random = options.random !== false;
   }
 
   layout(tables: Table[]): { positions: Map<string, TablePosition>; grid: Grid } {
@@ -292,6 +294,10 @@ export class LayoutEngine {
 
   getBestLayout(tables: Table[]): { positions: Map<string, TablePosition>; grid: Grid } {
     if (tables.length <= 1) return this.layout(tables);
+
+    if (!this.random) {
+      return this.layout(tables);
+    }
 
     let bestResult = this.layout(tables);
     let bestCost = this.calculateLayoutCost(tables, bestResult.positions, bestResult.grid);
