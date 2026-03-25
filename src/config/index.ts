@@ -9,6 +9,7 @@ const DEFAULT_CONFIG: Config = {
   stats: false,
   theme: 'dark',
   layout: 'spaced',
+  debug: false,
 };
 
 const CONFIG_FILENAME = '.tui-erd.config.json';
@@ -58,6 +59,9 @@ export function loadConfig(cliOverrides: Partial<Config> = {}): Config {
   if (cliOverrides.layout !== undefined) {
     result.layout = cliOverrides.layout as 'spaced' | 'compact';
   }
+  if (cliOverrides.debug !== undefined) {
+    result.debug = cliOverrides.debug;
+  }
 
   if (!['dark', 'light'].includes(result.theme)) {
     result.theme = 'dark';
@@ -70,7 +74,7 @@ export function loadConfig(cliOverrides: Partial<Config> = {}): Config {
 }
 
 export function validateConfig(config: Partial<Config>): Partial<Config> {
-  const validKeys: (keyof Config)[] = ['maxWidth', 'color', 'stats', 'theme', 'layout'];
+  const validKeys: (keyof Config)[] = ['maxWidth', 'color', 'stats', 'theme', 'layout', 'debug'];
   const result: Partial<Config> = {};
 
   for (const key of validKeys) {

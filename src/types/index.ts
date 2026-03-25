@@ -81,6 +81,8 @@ export interface RenderOptions {
   stats?: boolean;
   theme?: string;
   dbType?: string;
+  debug?: boolean;
+  layout?: 'spaced' | 'compact';
 }
 
 export interface Config {
@@ -89,6 +91,7 @@ export interface Config {
   stats: boolean;
   theme: 'dark' | 'light';
   layout: 'spaced' | 'compact';
+  debug: boolean;
 }
 
 export interface CLIOptions {

@@ -26,6 +26,7 @@ export const renderAction = {
       stats: statsValue,
       theme: opts.theme as "dark" | "light" | undefined,
       layout: (opts.layout === 'compact' ? 'compact' : 'spaced') as 'spaced' | 'compact',
+      debug: opts.debug,
     };
 
     const config = loadConfig(cliArgs);
@@ -67,6 +68,8 @@ export const renderAction = {
       color: config.color,
       stats: config.stats,
       theme: config.theme,
+      debug: config.debug,
+      layout: config.layout,
     });
 
     const output = renderer.render(ir.tables, positions, grid, {

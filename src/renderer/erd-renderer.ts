@@ -5,11 +5,15 @@ import { LineRenderer } from './line-renderer';
 export class ERDRenderer {
   private colorEnabled: boolean;
   private statsEnabled: boolean;
+  private debugEnabled: boolean;
+  private layoutType: 'spaced' | 'compact';
   private tableRenderer: TableRenderer;
 
   constructor(options: RenderOptions = {}) {
     this.colorEnabled = options.color !== false;
     this.statsEnabled = options.stats === true;
+    this.debugEnabled = options.debug === true;
+    this.layoutType = options.layout || 'spaced';
     this.tableRenderer = new TableRenderer();
   }
 
@@ -114,6 +118,49 @@ export class ERDRenderer {
 
     const relMap = lineRenderer.getRelationshipMap();
 
+    if (this.debugEnabled && grid && grid.cells) {
+      const tableCornerMarkers = new Set<string>();
+      const spacingCornerMarkers = new Set<string>();
+      
+      for (let gy = 0; gy < grid.cells.length; gy++) {
+        for (let gx = 0; gx < grid.cells[gy].length; gx++) {
+          const cell = grid.cells[gy][gx];
+          const cornerX = cell.x + cell.width - 1;
+          const cornerY = cell.y;
+          
+          if (cornerY < 0 || cornerY >= charGrid.length || cornerX < 0 || cornerX >= maxX) continue;
+          
+          const isLine = relMap.has(`${cornerX},${cornerY}`);
+          if (isLine) continue;
+
+          const isTableCell = gx % 2 === 0 && gy % 2 === 0;  // table cells at even col, even row
+          const isTableContent = tableBounds.has(`${cornerX},${cornerY}`);
+          
+          if (isTableContent) continue;
+
+          const isAdjacentToTableCell = (gy > 0 && gx % 2 === 0 && (gy - 1) % 2 === 0);
+          
+          if (isAdjacentToTableCell) {
+            tableCornerMarkers.add(`${cornerX},${cornerY}`);
+          } else {
+            spacingCornerMarkers.add(`${cornerX},${cornerY}`);
+          }
+          charGrid[cornerY][cornerX] = '+';
+        }
+      }
+      
+      for (const cp of grid.checkpoints) {
+        if (cp.y < 0 || cp.y >= charGrid.length || cp.x < 0 || cp.x >= maxX) continue;
+        // Skip checkpoints in table cells (even grid coordinates)
+        if (cp.gridX % 2 === 0 && cp.gridY % 2 === 0) continue;
+        charGrid[cp.y][cp.x] = '@';
+      }
+
+      if (this.colorEnabled) {
+        return '\n\n' + this.applyColors(charGrid, tableBounds, relMap, tableCornerMarkers, spacingCornerMarkers) + '\n\n';
+      }
+    }
+
     if (this.colorEnabled) {
       return '\n\n' + this.applyColors(charGrid, tableBounds, relMap) + '\n\n';
     }
@@ -129,9 +176,17 @@ export class ERDRenderer {
     return '\n\n' + lines.join('\n') + '\n\n';
   }
 
-  private applyColors(charGrid: string[][], tableBounds: Set<string>, relMap: Map<string, number>): string {
+  private applyColors(
+    charGrid: string[][], 
+    tableBounds: Set<string>, 
+    relMap: Map<string, number>,
+    tableCornerMarkers?: Set<string>,
+    spacingCornerMarkers?: Set<string>
+  ): string {
     const PK_COLOR = '\x1b[38;5;82m';
     const FK_COLOR = '\x1b[38;5;75m';
+    const DEBUG_COLOR = '\x1b[38;5;82m';
+    const SPACING_CORNER_COLOR = '\x1b[38;5;51m';
     const RESET = '\x1b[0m';
     
     const REL_COLORS = [
@@ -158,6 +213,12 @@ export class ERDRenderer {
 
         if (isTable) {
           coloredLine += char;
+        } else if (char === '@') {
+          coloredLine += DEBUG_COLOR + char + RESET;
+        } else if (tableCornerMarkers?.has(`${x},${y}`)) {
+          coloredLine += DEBUG_COLOR + char + RESET;
+        } else if (spacingCornerMarkers?.has(`${x},${y}`)) {
+          coloredLine += SPACING_CORNER_COLOR + char + RESET;
         } else if (relId !== undefined && char !== ' ') {
           const color = REL_COLORS[relId % REL_COLORS.length];
           coloredLine += color + char + RESET;

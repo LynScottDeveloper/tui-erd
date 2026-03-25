@@ -1,6 +1,8 @@
 import { Command } from "commander";
 import { APP_NAME, APP_VERSION, APP_DESCRIPTION } from "../constants";
 
+const isDevMode = process.env.NODE_ENV === 'development';
+
 export interface CLIOptions {
   file: string;
   type: string;
@@ -10,6 +12,7 @@ export interface CLIOptions {
   maxWidth?: string;
   layout?: string;
   random?: string;
+  debug?: boolean;
   help?: boolean;
 }
 
@@ -27,8 +30,13 @@ export function parseArgs(): CLIOptions {
     .option("--theme <theme>", "Color theme (dark, light)", undefined)
     .option("--max-width <columns>", "Maximum width in columns", undefined)
     .option("-l, --layout <type>", "Layout type (spaced, compact, default: spaced)", "spaced")
-    .option("-r, --random [value]", "Enable/disable random layout optimization (on/off, default: on)", "true")
-    .parse(process.argv);
+    .option("-r, --random [value]", "Enable/disable random layout optimization (on/off, default: on)", "true");
+
+  if (isDevMode) {
+    program.option("-d, --debug", "Enable debug mode (shows checkpoint markers)", false);
+  }
+
+  program.parse(process.argv);
 
   return program.opts() as CLIOptions;
 }
