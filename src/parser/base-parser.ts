@@ -12,6 +12,14 @@ export interface ParserOptions {
   dbType?: DatabaseType;
 }
 
+/**
+ * Abstract base class for database-specific SQL parsers.
+ * Parses raw SQL schema definitions into an intermediate representation (IR) with tables,
+ * columns, primary keys, and foreign key relationships.
+ *
+ * Constructor Parameters:
+ * @param dbType Database type (sqlite, mysql, postgres, oracle, sqlserver, mariadb)
+ */
 export abstract class SqlParser {
   protected dbType: DatabaseType;
 
@@ -21,6 +29,14 @@ export abstract class SqlParser {
 
   abstract parse(sqlContent: string): IR;
 
+  /**
+   * Extracts individual SQL statements from a raw SQL string,
+   * correctly handling semicolons that appear inside parentheses
+   * (which are common in column definitions or constraints).
+   *
+   * @param sqlContent Raw SQL content
+   * @returns Array of trimmed SQL statements
+   */
   protected extractStatements(sqlContent: string): string[] {
     const statements: string[] = [];
     let current = "";
@@ -111,6 +127,16 @@ export abstract class SqlParser {
     return match ? match[1] : null;
   }
 
+  /**
+   * Parses the body of a CREATE TABLE statement (the part inside the parentheses).
+   * It handles column definitions, PRIMARY KEY constraints, FOREIGN KEY constraints,
+   * UNIQUE constraints, and INDEX/KEY declarations.
+   *
+   * @param tableName The name of the table being parsed
+   * @param tableBody The raw string of the table body
+   * @param parseColumn A database-specific callback to parse a single column definition
+   * @returns A Table object populated with columns and metadata
+   */
   protected parseTableBody(
     tableName: string,
     tableBody: string,

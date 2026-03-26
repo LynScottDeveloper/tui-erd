@@ -12,12 +12,12 @@ ${APP_DESCRIPTION}
 Usage: ${APP_NAME} [options]
 
 Options:
-  -f, --file <path>        Path to SQL schema file
-  -t, --type <type>        Database type (sqlite, mysql, postgres) (default: sqlite)
+  -f, --file <path>       Path to SQL schema file
+  -t, --type <type>       Database type (sqlite, mysql, postgres) (default: sqlite)
   -c, --color [value]     Enable/disable colors (on/off, default: on)
-  -s, --stats [value>     Enable/disable stats display (on/off, default: off)
+  -s, --stats [value]     Enable/disable stats display (on/off, default: off)
   --max-width <columns>   Maximum width in columns
-  -l, --layout <type>    Layout type (spaced, compact, detail, default: spaced)
+  -l, --layout <type>     Layout type (spaced, compact, detail, default: spaced)
   -i, --invert [value]    Invert colors for light theme (on/off, default: off)
   -r, --random [value]    Enable/disable random layout optimization (on/off, default: on)
   -d, --debug             Enable debug mode (shows checkpoint markers and ruler)

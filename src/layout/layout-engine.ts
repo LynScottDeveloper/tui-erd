@@ -11,6 +11,18 @@ import { findPathBFS } from "../utils/pathfinding";
 import { DEFAULT_MAX_COLUMNS } from "../constants";
 import { TableRenderer } from "../renderer/table-renderer";
 
+/**
+ * Manages the layout and grid calculations for positioning tables in the ERD.
+ * Creates a flexible grid system that interleaves table cells with spacing cells
+ * to allow for relationship line routing.
+ *
+ * Constructor Parameters:
+ * @param options.maxWidth Maximum width in columns (default: 120)
+ * @param options.spacingWidth Default spacing width between tables (default: 10)
+ * @param options.spacingHeight Default spacing height between tables (default: 4)
+ * @param options.random Whether to apply random layout optimization (default: true)
+ * @param options.layout Layout type: 'spaced', 'compact', or 'detail' (default: 'spaced')
+ */
 export class LayoutEngine {
   private maxWidth: number;
   private defaultSpacingWidth: number;
@@ -309,6 +321,20 @@ export class LayoutEngine {
     };
   }
 
+  /**
+   * Creates a flexible grid structure with interleaved table and spacing cells.
+   * Tables are placed in even-indexed cells (gx, gy), while spacing and checkpoints
+   * are placed in odd-indexed cells to allow for relationship line routing.
+   *
+   * @param cellsX Number of horizontal cells in the grid
+   * @param cellsY Number of vertical cells in the grid
+   * @param colWidths Widths for each table column
+   * @param rowHeights Heights for each table row
+   * @param spacingColWidths Widths for each spacing column between tables
+   * @param spacingHeight Height for spacing rows between tables
+   * @param horizontalPadding Padding at the very left of the grid
+   * @returns A fully initialized Grid object
+   */
   private createGridVariable(
     cellsX: number,
     cellsY: number,
@@ -475,65 +501,6 @@ export class LayoutEngine {
     }
   }
 
-  private normalizeSpacingCellWidths(
-    tables: Table[],
-    tableWidths: Map<string, number>,
-    grid: Grid,
-  ): void {
-    const numTableCols = Math.floor((grid.cells[0].length - 1) / 2);
-    const numRows = Math.ceil(tables.length / numTableCols);
-
-    const colWidths: number[] = [];
-
-    for (let gx = 0; gx < grid.cells[0].length; gx++) {
-      if (gx % 2 === 0) {
-        const spacingCol = gx / 2;
-
-        if (spacingCol === 0 || spacingCol === numTableCols) {
-          colWidths[gx] = grid.spacingWidth;
-        } else {
-          let maxGap = grid.spacingWidth;
-          for (let r = 0; r < numRows; r++) {
-            const leftTableIdx = r * numTableCols + spacingCol - 1;
-            const rightTableIdx = r * numTableCols + spacingCol;
-
-            if (leftTableIdx < tables.length && rightTableIdx < tables.length) {
-              const leftPos = grid.tablePositions.get(
-                tables[leftTableIdx].name,
-              );
-              const rightPos = grid.tablePositions.get(
-                tables[rightTableIdx].name,
-              );
-              if (leftPos && rightPos) {
-                const leftWidth =
-                  tableWidths.get(tables[leftTableIdx].name) || 10;
-                const gap = rightPos.x - (leftPos.x + leftWidth);
-                maxGap = Math.max(maxGap, gap);
-              }
-            }
-          }
-          colWidths[gx] = maxGap;
-        }
-      }
-    }
-
-    for (let gx = 0; gx < grid.cells[0].length; gx++) {
-      if (colWidths[gx] !== undefined) {
-        for (let gy = 0; gy < grid.cells.length; gy++) {
-          grid.cells[gy][gx].width = colWidths[gx];
-        }
-      }
-    }
-
-    let currentX = 0;
-    for (let gx = 0; gx < grid.cells[0].length; gx++) {
-      for (let gy = 0; gy < grid.cells.length; gy++) {
-        grid.cells[gy][gx].x = currentX;
-      }
-      currentX += grid.cells[0][gx].width;
-    }
-  }
-
   private buildGridGraph(grid: Grid): void {
     const checkpointMap = new Map<string, Checkpoint>();
     for (const cp of grid.checkpoints) {
@@ -625,6 +592,21 @@ export class LayoutEngine {
     return bestResult;
   }
 
+  /**
+   * Calculates a heuristic cost for a specific table arrangement.
+   * Lower costs indicate better layouts with shorter relationship lines
+   * and less congestion in the spacing channels.
+   *
+   * Criteria:
+   * 1. Distance between related tables (Manhattan distance)
+   * 2. Number of "turns" or diagonal jumps required
+   * 3. Congestion (too many lines sharing the same horizontal/vertical lane)
+   *
+   * @param tables List of tables to evaluate
+   * @param positions Calculated positions for each table
+   * @param _grid The grid structure used for the layout
+   * @returns A numerical cost value
+   */
   private calculateLayoutCost(
     tables: Table[],
     positions: Map<string, TablePosition>,

@@ -1,5 +1,10 @@
 import { Table, TablePosition } from "../types";
 
+/**
+ * Renders individual table boxes with their columns, primary keys, and foreign key markers.
+ * Supports both compact and detail layout modes for displaying table structure.
+ * Calculates dimensions needed for the layout engine to position tables correctly.
+ */
 export class TableRenderer {
   calculateWidth(table: Table): number {
     let maxLen = table.name.length;

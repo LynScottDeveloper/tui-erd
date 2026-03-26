@@ -1,26 +1,31 @@
-import { IR } from '../types';
-import { DatabaseType, SqlParser, ParserOptions } from './base-parser';
-import { SqliteAdapter } from './adapters/sqlite-adapter';
-import { MysqlAdapter } from './adapters/mysql-adapter';
-import { PostgresAdapter } from './adapters/postgres-adapter';
-import { OracleAdapter } from './adapters/oracle-adapter';
-import { SqlserverAdapter } from './adapters/sqlserver-adapter';
-import { MariadbAdapter } from './adapters/mariadb-adapter';
+import { IR } from "../types";
+import { DatabaseType, SqlParser, ParserOptions } from "./base-parser";
+import { SqliteAdapter } from "./adapters/sqlite-adapter";
+import { MysqlAdapter } from "./adapters/mysql-adapter";
+import { PostgresAdapter } from "./adapters/postgres-adapter";
+import { OracleAdapter } from "./adapters/oracle-adapter";
+import { SqlserverAdapter } from "./adapters/sqlserver-adapter";
+import { MariadbAdapter } from "./adapters/mariadb-adapter";
 
+/**
+ * Factory for creating database-specific SQL parsers.
+ * Selects the appropriate parser adapter based on database type.
+ * Can also auto-detect database type from SQL content patterns.
+ */
 export class ParserFactory {
   static create(dbType: DatabaseType, _options?: ParserOptions): SqlParser {
     switch (dbType) {
-      case 'sqlite':
+      case "sqlite":
         return new SqliteAdapter();
-      case 'mysql':
+      case "mysql":
         return new MysqlAdapter();
-      case 'postgres':
+      case "postgres":
         return new PostgresAdapter();
-      case 'oracle':
+      case "oracle":
         return new OracleAdapter();
-      case 'sqlserver':
+      case "sqlserver":
         return new SqlserverAdapter();
-      case 'mariadb':
+      case "mariadb":
         return new MariadbAdapter();
       default:
         return new SqliteAdapter();
@@ -30,7 +35,10 @@ export class ParserFactory {
   static detect(sqlContent: string): SqlParser {
     const upperContent = sqlContent.toUpperCase();
 
-    if (/SERIAL|BIGSERIAL|SMALLSERIAL/i.test(upperContent) || /UUID/i.test(upperContent)) {
+    if (
+      /SERIAL|BIGSERIAL|SMALLSERIAL/i.test(upperContent) ||
+      /UUID/i.test(upperContent)
+    ) {
       return new PostgresAdapter();
     }
 
@@ -52,7 +60,10 @@ export class ParserFactory {
     return new SqliteAdapter();
   }
 
-  static parse(sqlContent: string, options?: { dbType?: DatabaseType } & ParserOptions): IR {
+  static parse(
+    sqlContent: string,
+    options?: { dbType?: DatabaseType } & ParserOptions,
+  ): IR {
     let parser: SqlParser;
 
     if (options?.dbType) {

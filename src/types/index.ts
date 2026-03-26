@@ -18,6 +18,16 @@ export interface ForeignKey {
   references: ForeignKeyReference;
 }
 
+/**
+ * Represents a database table with its columns, primary key, and foreign key relationships.
+ * Core data structure in the intermediate representation (IR) of the schema.
+ *
+ * Constructor Parameters:
+ * @param name Table name
+ * @param columns Array of column definitions (default: [])
+ * @param primaryKey Name of the primary key column, or null (default: null)
+ * @param foreignKeys Array of foreign key constraints (default: [])
+ */
 export class Table implements TableInterface {
   name: string;
   columns: Column[];

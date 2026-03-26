@@ -9,6 +9,18 @@ import {
 import { TableRenderer } from "./table-renderer";
 import { LineRenderer } from "./line-renderer";
 
+/**
+ * Renders the complete Entity-Relationship Diagram to a formatted string.
+ * Handles ANSI color codes, relationship lines between tables, optional statistics,
+ * and debug mode markers for development.
+ *
+ * Constructor Parameters:
+ * @param options.color Enable ANSI colors (default: true)
+ * @param options.stats Show schema statistics at the end (default: false)
+ * @param options.debug Enable debug markers (checkpoints and ruler) (default: false)
+ * @param options.invert Invert colors for light theme (white background) (default: false)
+ * @param options.layout Layout type: 'spaced', 'compact', or 'detail' (default: 'spaced')
+ */
 export class ERDRenderer {
   private colorEnabled: boolean;
   private statsEnabled: boolean;
@@ -209,8 +221,8 @@ export class ERDRenderer {
           continue;
         // Skip checkpoints on the ruler row
         if (cp.y === 0) continue;
-        
-        // Skip checkpoints if they are actually inside a table cell 
+
+        // Skip checkpoints if they are actually inside a table cell
         // (this is a safety check as checkpoints should only be in spacing cells)
         if (
           grid.cells[cp.gridY] &&
@@ -219,7 +231,7 @@ export class ERDRenderer {
         ) {
           continue;
         }
-        
+
         charGrid[cp.y][cp.x] = "@";
       }
 
@@ -284,6 +296,21 @@ export class ERDRenderer {
     return "\n\n" + lines.join("\n") + "\n\n";
   }
 
+  /**
+   * Applies ANSI color codes to the character grid based on content type.
+   * Handles table content, relationship lines, and debug markers.
+   * Supports both dark theme (default) and light theme (inverted) color schemes.
+   *
+   * @param charGrid The 2D array of characters representing the diagram
+   * @param tableBounds Coordinates that belong to table boxes
+   * @param relMap Map of coordinates to relationship IDs for line coloring
+   * @param tableData metadata about rendered tables (for PK/FK highlighting)
+   * @param tableCornerMarkers Coordinates of table corners (debug mode)
+   * @param spacingCornerMarkers Coordinates of spacing cell corners (debug mode)
+   * @param minY Minimum Y coordinate with content
+   * @param maxY Maximum Y coordinate with content
+   * @returns A single string with ANSI color codes applied
+   */
   private applyColors(
     charGrid: string[][],
     tableBounds: Set<string>,
@@ -432,6 +459,13 @@ export class ERDRenderer {
     return result.join("\n");
   }
 
+  /**
+   * Aggregates schema-wide statistics for display.
+   *
+   * @param tables List of all parsed tables
+   * @param dbType The database engine type
+   * @returns An object containing summary metrics
+   */
   private calculateStats(
     tables: Table[],
     dbType: string,

@@ -7,6 +7,18 @@ interface ConnectionPoint {
   side: string;
 }
 
+/**
+ * Renders relationship lines between tables using pathfinding through grid checkpoints.
+ * Uses breadth-first search to find optimal routes that minimize turns and avoid table cells.
+ * Handles collisions at shared checkpoints by applying offsets and tracks relationship IDs
+ * for color-coded visualization.
+ *
+ * Constructor Parameters:
+ * @param charGrid 2D character grid where lines will be drawn
+ * @param tableBounds Set of coordinates that belong to table boxes (no-draw zones)
+ * @param tableData Array of rendered table metadata for connection points
+ * @param grid Optional grid structure for checkpoint-based pathfinding
+ */
 export class LineRenderer {
   private charGrid: string[][];
   private tableBounds: Set<string>;
@@ -133,6 +145,16 @@ export class LineRenderer {
     return this.getCheckpointAt(cellX, cellY);
   }
 
+  /**
+   * Renders a relationship line between two tables using the calculated path.
+   * Uses multi-point routing with occupancy tracking to avoid line collisions
+   * at shared checkpoints. Draws connection markers (*, <, >) and junction points (+).
+   *
+   * @param path Array of checkpoints representing the optimal routing path
+   * @param origin Connection point on the source table
+   * @param target Connection point on the target table
+   * @param relType Type of relationship (one-to-many, many-to-one, many-to-many)
+   */
   private drawPath(
     path: Checkpoint[],
     origin: ConnectionPoint,
@@ -268,6 +290,20 @@ export class LineRenderer {
     }
   }
 
+  /**
+   * Draws a relationship line between two tables.
+   * Uses breadth-first search pathfinding to find optimal routes through grid checkpoints,
+   * avoiding table cells. Falls back to simple direct connection if grid-based pathfinding fails.
+   * Renders line with appropriate cardinality markers based on foreign key relationship type.
+   *
+   * @param origin Connection point where line starts (on source table)
+   * @param target Connection point where line ends (on target table)
+   * @param label Optional label to place near the line
+   * @param _direction Routing direction hint (currently unused)
+   * @param sourceTd Metadata of the source table
+   * @param targetTd Metadata of the target table
+   * @param fk Foreign key constraint information
+   */
   drawLine(
     origin: ConnectionPoint,
     target: ConnectionPoint,

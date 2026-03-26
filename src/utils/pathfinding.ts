@@ -6,6 +6,16 @@ export interface PathResult {
   length: number;
 }
 
+/**
+ * Finds the optimal path between two checkpoints using Breadth-First Search (BFS).
+ * The algorithm optimizes for the fewest "turns" (direction changes) first,
+ * and then for the shortest total length. This results in cleaner, more 
+ * "orthogonal" relationship lines in the final diagram.
+ * 
+ * @param start Starting checkpoint
+ * @param end Ending checkpoint
+ * @returns Array of checkpoints representing the best path, or empty if no path exists
+ */
 export function findPathBFS(start: Checkpoint, end: Checkpoint): Checkpoint[] {
   const queue: { current: Checkpoint; path: Checkpoint[]; lastDir: { dx: number; dy: number } | null; turns: number }[] = [];
   const visited = new Map<string, number>(); // Map<gridKey, minTurnsAtThisNode>
