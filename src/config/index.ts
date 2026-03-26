@@ -56,7 +56,7 @@ export function loadConfig(cliOverrides: Partial<Config> = {}): Config {
     result.stats = cliOverrides.stats;
   }
   if (cliOverrides.layout !== undefined) {
-    result.layout = cliOverrides.layout as "spaced" | "compact";
+    result.layout = cliOverrides.layout as "spaced" | "compact" | "detail";
   }
   if (cliOverrides.debug !== undefined) {
     result.debug = cliOverrides.debug;

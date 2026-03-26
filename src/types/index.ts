@@ -6,6 +6,11 @@ export interface ForeignKeyReference {
 export interface Column {
   name: string;
   type: string;
+  nullable?: boolean;
+  unique?: boolean;
+  indexed?: boolean;
+  indexName?: string;
+  defaultValue?: string;
 }
 
 export interface ForeignKey {
@@ -27,7 +32,17 @@ export class Table implements TableInterface {
   ) {
     this.name = name;
     this.columns = columns.map((c) =>
-      c instanceof Table ? c : { name: c.name, type: c.type },
+      c instanceof Table
+        ? c
+        : {
+            name: c.name,
+            type: c.type,
+            nullable: c.nullable,
+            unique: c.unique,
+            indexed: c.indexed,
+            indexName: c.indexName,
+            defaultValue: c.defaultValue,
+          },
     );
     this.primaryKey = primaryKey;
     this.foreignKeys = foreignKeys.map((fk) =>
@@ -83,7 +98,7 @@ export interface RenderOptions {
   stats?: boolean;
   dbType?: string;
   debug?: boolean;
-  layout?: "spaced" | "compact";
+  layout?: "spaced" | "compact" | "detail";
   invert?: boolean;
 }
 
@@ -91,7 +106,7 @@ export interface Config {
   maxWidth: number;
   color: boolean;
   stats: boolean;
-  layout: "spaced" | "compact";
+  layout: "spaced" | "compact" | "detail";
   debug: boolean;
   invert: boolean;
 }
@@ -121,7 +136,7 @@ export interface LayoutOptions {
   spacingWidth?: number;
   spacingHeight?: number;
   random?: boolean;
-  layout?: "spaced" | "compact";
+  layout?: "spaced" | "compact" | "detail";
 }
 
 export enum CellType {

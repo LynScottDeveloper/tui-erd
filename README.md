@@ -9,6 +9,7 @@ A Terminal UI Entity-Relationship Diagram generator that visualizes SQL database
 - **Multiple Layout Options**:
   - `spaced`: Full-width layout with uniform grid spacing between tables
   - `compact`: Minimal spacing layout for compact diagrams
+  - `detail`: Vertical list layout with enhanced field metadata (type, index, unique, nullable, default)
 - **Invert Mode**: Switch between dark (default) and light theme using `--invert`
 - **Custom Width Control**: Set maximum diagram width (default: 80 columns)
 - **Relationship Lines**: Visual connectors showing table relationships with cardinality indicators
@@ -47,6 +48,9 @@ tui-erd -f sample/sqlite-schema.sql --type sqlite
 # Use compact layout
 tui-erd -f sample/sqlite-schema.sql --layout compact
 
+# Use detail layout (vertical list with field metadata)
+tui-erd -f sample/sqlite-schema.sql --layout detail
+
 # Disable random layout optimization
 tui-erd -f sample/sqlite-schema.sql --random false
 
@@ -64,7 +68,7 @@ tui-erd -f sample/sqlite-schema.sql --debug
 | `-s, --stats <on/off>`      | `-s`  | Enable/disable stats display                            |
 | `-i, --invert <bool>`       | `-i`  | Invert colors: false=dark (default), true=light         |
 | `-w, --max-width <columns>` | `-w`  | Maximum diagram width in columns (default: 80)          |
-| `-l, --layout <type>`       | `-l`  | Layout: spaced (default), compact                       |
+| `-l, --layout <type>`       | `-l`  | Layout: spaced (default), compact, detail               |
 | `-r, --random <bool>`       | `-r`  | Enable/disable random layout optimization (default: on) |
 | `-d, --debug`               | `-d`  | Show debug markers and ruler                            |
 | `-v, --version`             | `-v`  | Output version number                                   |

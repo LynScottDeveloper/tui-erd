@@ -1,5 +1,5 @@
-import { Table, TablePosition, TableData, Grid, Checkpoint } from '../types';
-import { findPathBFS } from '../utils/pathfinding';
+import { Table, TablePosition, TableData, Grid, Checkpoint } from "../types";
+import { findPathBFS } from "../utils/pathfinding";
 
 interface ConnectionPoint {
   x: number;
@@ -22,7 +22,7 @@ export class LineRenderer {
     charGrid: string[][],
     tableBounds: Set<string>,
     tableData: TableData[],
-    grid?: Grid
+    grid?: Grid,
   ) {
     this.charGrid = charGrid;
     this.tableBounds = tableBounds;
@@ -36,7 +36,12 @@ export class LineRenderer {
   }
 
   private place(x: number, y: number, ch: string, overwrite = false): void {
-    if (y < 0 || y >= this.charGrid.length || x < 0 || x >= this.charGrid[0].length) {
+    if (
+      y < 0 ||
+      y >= this.charGrid.length ||
+      x < 0 ||
+      x >= this.charGrid[0].length
+    ) {
       return;
     }
     if (this.tableBounds.has(`${x},${y}`)) {
@@ -45,16 +50,23 @@ export class LineRenderer {
 
     const current = this.charGrid[y][x];
     const getPriority = (c: string): number => {
-      if (c === ' ') return 0;
-      if (c === '-' || c === '|') return 1;
-      if (c === '+') return 2;
-      if (c === '*' || c === '>' || c === '<') return 3;
+      if (c === " ") return 0;
+      if (c === "-" || c === "|") return 1;
+      if (c === "+") return 2;
+      if (c === "*" || c === ">" || c === "<") return 3;
       return 4;
     };
 
     if (overwrite || getPriority(ch) >= getPriority(current)) {
       this.charGrid[y][x] = ch;
-      if (ch === '-' || ch === '|' || ch === '+' || ch === '*' || ch === '>' || ch === '<') {
+      if (
+        ch === "-" ||
+        ch === "|" ||
+        ch === "+" ||
+        ch === "*" ||
+        ch === ">" ||
+        ch === "<"
+      ) {
         this.markOccupied(x, y);
         this.relationshipMap.set(`${x},${y}`, this.currentRelId);
       }
@@ -67,15 +79,27 @@ export class LineRenderer {
 
   private getCheckpointAt(gridX: number, gridY: number): Checkpoint | null {
     if (!this.grid) return null;
-    if (gridX < 0 || gridY < 0 || gridX >= this.grid.cells[0].length || gridY >= this.grid.cells.length) {
+    if (
+      gridX < 0 ||
+      gridY < 0 ||
+      gridX >= this.grid.cells[0].length ||
+      gridY >= this.grid.cells.length
+    ) {
       return null;
     }
-    return this.grid.checkpoints.find(cp => cp.gridX === gridX && cp.gridY === gridY) || null;
+    return (
+      this.grid.checkpoints.find(
+        (cp) => cp.gridX === gridX && cp.gridY === gridY,
+      ) || null
+    );
   }
 
-  private getCheckpointForTableEdge(tableName: string, side: 'left' | 'right' | 'top' | 'bottom'): Checkpoint | null {
+  private getCheckpointForTableEdge(
+    tableName: string,
+    side: "left" | "right" | "top" | "bottom",
+  ): Checkpoint | null {
     if (!this.grid) return null;
-    
+
     const tablePos = this.grid.tablePositions.get(tableName);
     if (!tablePos) return null;
 
@@ -83,28 +107,38 @@ export class LineRenderer {
     let cellY = tablePos.cellY;
 
     switch (side) {
-      case 'right':
+      case "right":
         cellX = cellX + 1;
         break;
-      case 'left':
+      case "left":
         cellX = cellX - 1;
         break;
-      case 'bottom':
+      case "bottom":
         cellY = cellY + 1;
         break;
-      case 'top':
+      case "top":
         cellY = cellY - 1;
         break;
     }
 
-    if (cellX < 0 || cellY < 0 || cellX >= this.grid.cells[0].length || cellY >= this.grid.cells.length) {
+    if (
+      cellX < 0 ||
+      cellY < 0 ||
+      cellX >= this.grid.cells[0].length ||
+      cellY >= this.grid.cells.length
+    ) {
       return null;
     }
 
     return this.getCheckpointAt(cellX, cellY);
   }
 
-  private drawPath(path: Checkpoint[], origin: ConnectionPoint, target: ConnectionPoint, relType: string): void {
+  private drawPath(
+    path: Checkpoint[],
+    origin: ConnectionPoint,
+    target: ConnectionPoint,
+    relType: string,
+  ): void {
     if (path.length < 1) return;
 
     const startCp = path[0];
@@ -115,15 +149,23 @@ export class LineRenderer {
       const key = `${cp.gridX},${cp.gridY}`;
       const count = this.checkpointOccupancy.get(key) || 0;
       this.checkpointOccupancy.set(key, count + 1);
-      
+
       // Calculate offset based on occupancy (alternating sides)
       // Max offset limited by checkpoint dimensions (minus padding)
       const maxHOffset = Math.floor(cp.width / 4);
       const maxVOffset = Math.floor(cp.height / 4);
-      
-      const hOffset = count === 0 ? 0 : (count % 2 === 1 ? 1 : -1) * Math.min(Math.ceil(count / 2), maxHOffset);
-      const vOffset = count === 0 ? 0 : (count % 2 === 1 ? 1 : -1) * Math.min(Math.ceil(count / 2), maxVOffset);
-      
+
+      const hOffset =
+        count === 0
+          ? 0
+          : (count % 2 === 1 ? 1 : -1) *
+            Math.min(Math.ceil(count / 2), maxHOffset);
+      const vOffset =
+        count === 0
+          ? 0
+          : (count % 2 === 1 ? 1 : -1) *
+            Math.min(Math.ceil(count / 2), maxVOffset);
+
       return { x: cp.x + hOffset, y: cp.y + vOffset };
     });
 
@@ -133,12 +175,12 @@ export class LineRenderer {
     // Connect origin to first checkpoint offset point
     this.drawHorizontalSegment(origin.x, startPoint.x, origin.y);
     this.drawVerticalSegment(origin.y, startPoint.y, startPoint.x);
-    this.place(startPoint.x, startPoint.y, '+', true);
+    this.place(startPoint.x, startPoint.y, "+", true);
 
     for (let i = 0; i < pathOffsets.length - 1; i++) {
       const p1 = pathOffsets[i];
       const p2 = pathOffsets[i + 1];
-      
+
       // Since checkpoints are in a grid, segments are always H or V
       if (Math.abs(p1.y - p2.y) < Math.abs(p1.x - p2.x)) {
         // Horizontal segment
@@ -146,7 +188,7 @@ export class LineRenderer {
         // If there's a Y difference, we need an L-step (should be small due to offsets)
         if (p1.y !== p2.y) {
           this.drawVerticalSegment(p1.y, p2.y, p2.x);
-          this.place(p2.x, p1.y, '+', true);
+          this.place(p2.x, p1.y, "+", true);
         }
       } else {
         // Vertical segment
@@ -154,28 +196,33 @@ export class LineRenderer {
         // If there's an X difference, we need an L-step
         if (p1.x !== p2.x) {
           this.drawHorizontalSegment(p1.x, p2.x, p2.y);
-          this.place(p1.x, p2.y, '+', true);
+          this.place(p1.x, p2.y, "+", true);
         }
       }
-      this.place(p1.x, p1.y, '+', true);
-      this.place(p2.x, p2.y, '+', true);
+      this.place(p1.x, p1.y, "+", true);
+      this.place(p2.x, p2.y, "+", true);
     }
 
     // Connect last checkpoint offset point to target
     this.drawVerticalSegment(endPoint.y, target.y, endPoint.x);
     this.drawHorizontalSegment(endPoint.x, target.x, target.y);
-    this.place(endPoint.x, endPoint.y, '+', true);
+    this.place(endPoint.x, endPoint.y, "+", true);
 
     // Markers
-    const sourceMarkerX = origin.side === 'left' ? origin.x - 1 : origin.x + 1;
-    const targetMarkerX = target.side === 'left' ? target.x - 1 : target.x + 1;
+    const sourceMarkerX = origin.side === "left" ? origin.x - 1 : origin.x + 1;
+    const targetMarkerX = target.side === "left" ? target.x - 1 : target.x + 1;
 
-    if (relType === 'many-to-many') {
-      this.place(sourceMarkerX, origin.y, '*', true);
-      this.place(targetMarkerX, target.y, '*', true);
+    if (relType === "many-to-many") {
+      this.place(sourceMarkerX, origin.y, "*", true);
+      this.place(targetMarkerX, target.y, "*", true);
     } else {
-      this.place(sourceMarkerX, origin.y, '*', true);
-      this.place(targetMarkerX, target.y, target.side === 'left' ? '>' : '<', true);
+      this.place(sourceMarkerX, origin.y, "*", true);
+      this.place(
+        targetMarkerX,
+        target.y,
+        target.side === "left" ? ">" : "<",
+        true,
+      );
     }
   }
 
@@ -184,7 +231,7 @@ export class LineRenderer {
     const maxX = Math.max(x1, x2);
     for (let x = minX; x <= maxX; x++) {
       if (!this.tableBounds.has(`${x},${y}`)) {
-        this.place(x, y, '-', true);
+        this.place(x, y, "-", true);
       }
     }
   }
@@ -194,23 +241,30 @@ export class LineRenderer {
     const maxY = Math.max(y1, y2);
     for (let y = minY; y <= maxY; y++) {
       if (!this.tableBounds.has(`${x},${y}`)) {
-        this.place(x, y, '|', true);
+        this.place(x, y, "|", true);
       }
     }
   }
 
-  private getRelationshipType(sourceTd: TableData, targetTd: TableData, fk: unknown): string {
+  private getRelationshipType(
+    sourceTd: TableData,
+    targetTd: TableData,
+    fk: unknown,
+  ): string {
     const sourceHasMultipleFK = sourceTd.table.foreignKeys.length > 1;
-    const targetHasMultipleRefs = this.tableData.filter(t =>
-      t.table.foreignKeys.some(f => f.references.table === targetTd.table.name)
-    ).length > 1;
+    const targetHasMultipleRefs =
+      this.tableData.filter((t) =>
+        t.table.foreignKeys.some(
+          (f) => f.references.table === targetTd.table.name,
+        ),
+      ).length > 1;
 
     if (sourceHasMultipleFK && targetHasMultipleRefs) {
-      return 'many-to-many';
+      return "many-to-many";
     } else if (sourceHasMultipleFK) {
-      return 'many-to-one';
+      return "many-to-one";
     } else {
-      return 'one-to-many';
+      return "one-to-many";
     }
   }
 
@@ -221,17 +275,23 @@ export class LineRenderer {
     _direction: string,
     sourceTd: TableData,
     targetTd: TableData,
-    fk: unknown
+    fk: unknown,
   ): void {
     this.currentRelId++;
-    const originSide = origin.side || 'right';
-    const targetSide = target.side || 'right';
+    const originSide = origin.side || "right";
+    const targetSide = target.side || "right";
 
     const relType = this.getRelationshipType(sourceTd, targetTd, fk);
 
     if (this.grid) {
-      const sourceCheckpoint = this.getCheckpointForTableEdge(sourceTd.table.name, originSide === 'left' ? 'left' : 'right');
-      const targetCheckpoint = this.getCheckpointForTableEdge(targetTd.table.name, targetSide === 'left' ? 'left' : 'right');
+      const sourceCheckpoint = this.getCheckpointForTableEdge(
+        sourceTd.table.name,
+        originSide === "left" ? "left" : "right",
+      );
+      const targetCheckpoint = this.getCheckpointForTableEdge(
+        targetTd.table.name,
+        targetSide === "left" ? "left" : "right",
+      );
 
       if (sourceCheckpoint && targetCheckpoint) {
         const path = findPathBFS(sourceCheckpoint, targetCheckpoint);
@@ -246,12 +306,21 @@ export class LineRenderer {
     // Fallback: Simple direct connection if grid/pathfinding fails
     this.drawHorizontalSegment(origin.x, target.x, origin.y);
     this.drawVerticalSegment(origin.y, target.y, target.x);
-    this.place(target.x, origin.y, '+', true);
+    this.place(target.x, origin.y, "+", true);
 
-    const sourceMarkerX = originSide === 'left' ? origin.x - 1 : origin.x + 1;
-    const targetMarkerX = targetSide === 'left' ? target.x - 1 : target.x + 1;
-    this.place(sourceMarkerX, origin.y, '*', true);
-    this.place(targetMarkerX, target.y, targetSide === 'left' ? '>' : '<', true);
+    const sourceMarkerX = originSide === "left" ? origin.x - 1 : origin.x + 1;
+    const targetMarkerX = targetSide === "left" ? target.x - 1 : target.x + 1;
+    this.place(sourceMarkerX, origin.y, "*", true);
+    if (relType === "many-to-many") {
+      this.place(targetMarkerX, target.y, "*", true);
+    } else {
+      this.place(
+        targetMarkerX,
+        target.y,
+        targetSide === "left" ? ">" : "<",
+        true,
+      );
+    }
 
     this.drawLabel(origin, target, label);
   }
@@ -260,25 +329,41 @@ export class LineRenderer {
     return this.relationshipMap;
   }
 
-  private drawLabel(origin: ConnectionPoint, target: ConnectionPoint, label: string): void {
+  private drawLabel(
+    origin: ConnectionPoint,
+    target: ConnectionPoint,
+    label: string,
+  ): void {
     if (!label) return;
 
     const midY = Math.floor((origin.y + target.y) / 2);
     const midX = Math.floor((origin.x + target.x) / 2);
 
     // Try multiple horizontal offsets and vertical positions
-    const searchRows = [midY, midY + 1, midY - 1, midY + 2, midY - 2, midY + 3, midY - 3, midY + 4, midY - 4, midY + 5, midY - 5];
+    const searchRows = [
+      midY,
+      midY + 1,
+      midY - 1,
+      midY + 2,
+      midY - 2,
+      midY + 3,
+      midY - 3,
+      midY + 4,
+      midY - 4,
+      midY + 5,
+      midY - 5,
+    ];
     const xOffsets = [0, 5, -5, 10, -10, 15, -15];
-    
+
     let bestX = midX - Math.floor(label.length / 2);
     let bestY = -1;
-    
+
     for (const offsetX of xOffsets) {
       const labelX = midX + offsetX - Math.floor(label.length / 2);
-      
+
       for (const y of searchRows) {
         if (y < 0 || y >= this.charGrid.length) continue;
-        
+
         let rowClear = true;
         for (let i = 0; i < label.length; i++) {
           const x = labelX + i;
@@ -287,12 +372,12 @@ export class LineRenderer {
             break;
           }
           const currentChar = this.charGrid[y][x];
-          if (currentChar !== ' ' || this.occupiedSegments.has(`${x},${y}`)) {
+          if (currentChar !== " " || this.occupiedSegments.has(`${x},${y}`)) {
             rowClear = false;
             break;
           }
         }
-        
+
         if (rowClear) {
           bestX = labelX;
           bestY = y;
@@ -312,7 +397,7 @@ export class LineRenderer {
       if (x >= 0 && x < this.charGrid[0].length) {
         // ONLY place the label character if the spot is currently empty
         // This prevents overwriting lines or corners
-        if (this.charGrid[bestY][x] === ' ') {
+        if (this.charGrid[bestY][x] === " ") {
           this.place(x, bestY, label[i], false);
         }
       }

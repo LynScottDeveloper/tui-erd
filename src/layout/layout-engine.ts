@@ -9,13 +9,14 @@ import {
 } from "../types";
 import { findPathBFS } from "../utils/pathfinding";
 import { DEFAULT_MAX_COLUMNS } from "../constants";
+import { TableRenderer } from "../renderer/table-renderer";
 
 export class LayoutEngine {
   private maxWidth: number;
   private defaultSpacingWidth: number;
   private defaultSpacingHeight: number;
   private random: boolean;
-  private layoutType: "spaced" | "compact";
+  private layoutType: "spaced" | "compact" | "detail";
 
   constructor(options: LayoutOptions = {}) {
     this.maxWidth = options.maxWidth || 120;
@@ -31,6 +32,10 @@ export class LayoutEngine {
   } {
     if (!tables || tables.length === 0) {
       return { positions: new Map(), grid: this.createEmptyGrid() };
+    }
+
+    if (this.layoutType === "detail") {
+      return this.layoutDetail(tables);
     }
 
     const numTables = tables.length;
@@ -142,6 +147,116 @@ export class LayoutEngine {
 
     this.placeTablesInCells(tables, tableWidths, tableHeights, grid, cols);
     this.cleanupEmptyTableCells(grid);
+    this.calculateCheckpointPositions(grid);
+    this.buildGridGraph(grid);
+
+    const positions = new Map<string, TablePosition>();
+    for (const table of tables) {
+      const pos = grid.tablePositions.get(table.name)!;
+      positions.set(table.name, {
+        x: pos.x,
+        y: pos.y,
+        gridCol: pos.cellX,
+        gridRow: pos.cellY,
+        width: tableWidths.get(table.name) || 10,
+        height: tableHeights.get(table.name) || 5,
+      });
+    }
+
+    return { positions, grid };
+  }
+
+  private layoutDetail(tables: Table[]): {
+    positions: Map<string, TablePosition>;
+    grid: Grid;
+  } {
+    const rows = tables.length;
+    const spacingHeight = Math.max(this.defaultSpacingHeight, 3);
+    const tableRenderer = new TableRenderer();
+
+    const tableWidths = new Map<string, number>(
+      tables.map((t) => [t.name, tableRenderer.calculateDetailWidth(t)]),
+    );
+    const tableHeights = new Map<string, number>(
+      tables.map((t) => [t.name, tableRenderer.calculateDetailHeight(t)]),
+    );
+
+    // Single table column width: max of all table widths + 2 padding
+    const maxTableWidth = Math.max(
+      ...tables.map((t) => tableWidths.get(t.name) || 10),
+    );
+    const tableColWidth = Math.max(maxTableWidth + 2, 7);
+
+    // Per-row heights based on each table's height + 2 padding
+    const rowHeights: number[] = tables.map((t) =>
+      Math.max((tableHeights.get(t.name) || 5) + 2, 3),
+    );
+
+    // 3-column grid: [spacing][table][spacing]
+    const spacingWidth = Math.max(
+      1,
+      Math.floor((this.maxWidth - tableColWidth) / 2),
+    );
+    const spacingColWidths = [spacingWidth]; // Only one spacing column between "left spacing" and "table"
+
+    const gridCellsX = 3; // spacing | table | spacing
+    const gridCellsY = rows * 2 - 1; // table rows interleaved with spacing rows
+
+    const grid = this.createGridVariable(
+      gridCellsX,
+      gridCellsY,
+      [tableColWidth], // single table column
+      rowHeights,
+      spacingColWidths,
+      spacingHeight,
+      0, // no horizontal padding
+    );
+
+    // Override grid columns: left-spacing, table, right-spacing
+    // createGridVariable builds: col0=table(even), col1=spacing(odd), col2=table(even)
+    // But we need: col0=spacing, col1=table, col2=spacing
+    // So we rebuild the x positions manually
+    let currentY = 0;
+    for (let gy = 0; gy < grid.cells.length; gy++) {
+      const rowH = grid.cells[gy][0].height;
+      grid.cells[gy][0].x = 0;
+      grid.cells[gy][0].width = spacingWidth;
+      grid.cells[gy][0].type = CellType.CHECKPOINT;
+
+      grid.cells[gy][1].x = spacingWidth;
+      grid.cells[gy][1].width = tableColWidth;
+      grid.cells[gy][1].type =
+        gy % 2 === 0 ? CellType.TABLE : CellType.CHECKPOINT;
+
+      grid.cells[gy][2].x = spacingWidth + tableColWidth;
+      grid.cells[gy][2].width = spacingWidth;
+      grid.cells[gy][2].type = CellType.CHECKPOINT;
+
+      currentY += rowH;
+    }
+
+    grid.totalWidth = spacingWidth + tableColWidth + spacingWidth;
+    grid.totalHeight = grid.cells.reduce((sum, row) => sum + row[0].height, 0);
+
+    // Place tables centered in the middle column
+    for (let i = 0; i < tables.length; i++) {
+      const table = tables[i];
+      const cellY = i * 2; // table rows at even grid rows
+      const cell = grid.cells[cellY][1]; // middle column
+      const tw = tableWidths.get(table.name) || 10;
+      const th = tableHeights.get(table.name) || 5;
+
+      const offsetX = Math.max(0, Math.floor((cell.width - tw) / 2));
+      const offsetY = Math.max(0, Math.floor((cell.height - th) / 2));
+
+      grid.tablePositions.set(table.name, {
+        cellX: 1,
+        cellY,
+        x: cell.x + offsetX,
+        y: cell.y + offsetY,
+      });
+    }
+
     this.calculateCheckpointPositions(grid);
     this.buildGridGraph(grid);
 

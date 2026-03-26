@@ -7,7 +7,7 @@ export class ERDRenderer {
   private statsEnabled: boolean;
   private debugEnabled: boolean;
   private invertEnabled: boolean;
-  private layoutType: "spaced" | "compact";
+  private layoutType: "spaced" | "compact" | "detail";
   private tableRenderer: TableRenderer;
 
   constructor(options: RenderOptions = {}) {
@@ -34,13 +34,13 @@ export class ERDRenderer {
       if (!pos) {
         throw new Error(`No position found for table: ${table.name}`);
       }
-      const tableWidth = this.tableRenderer.calculateWidth(table);
-      const rendered = this.tableRenderer.render(
-        table,
-        pos.x,
-        pos.y,
-        tableWidth,
-      );
+      let rendered;
+      if (this.layoutType === "detail") {
+        rendered = this.tableRenderer.renderDetail(table, pos.x, pos.y);
+      } else {
+        const tableWidth = this.tableRenderer.calculateWidth(table);
+        rendered = this.tableRenderer.render(table, pos.x, pos.y, tableWidth);
+      }
       return {
         table,
         pos,
@@ -59,6 +59,7 @@ export class ERDRenderer {
   }
 
   private formatOutput(tableData: TableData[], grid: Grid): string {
+    const minY = Math.min(...tableData.map((t) => t.pos.y));
     const maxY = Math.max(...tableData.map((t) => t.pos.y + t.height));
     const maxX = grid ? grid.totalWidth + 20 : 150;
 
@@ -84,61 +85,68 @@ export class ERDRenderer {
       grid,
     );
 
-    for (const td of tableData) {
-      for (const fk of td.table.foreignKeys) {
-        const refTd = tableData.find(
-          (t) => t.table.name === fk.references.table,
-        );
-        if (!refTd) continue;
+    if (this.layoutType !== "detail") {
+      for (const td of tableData) {
+        for (const fk of td.table.foreignKeys) {
+          const refTd = tableData.find(
+            (t) => t.table.name === fk.references.table,
+          );
+          if (!refTd) continue;
 
-        const fkY = this.tableRenderer.getColumnY(
-          td.table,
-          fk.column,
-          td.pos.y,
-        );
-        const pkY = this.tableRenderer.getColumnY(
-          refTd.table,
-          fk.references.column,
-          refTd.pos.y,
-        );
+          const fkY = this.tableRenderer.getColumnY(
+            td.table,
+            fk.column,
+            td.pos.y,
+          );
+          const pkY = this.tableRenderer.getColumnY(
+            refTd.table,
+            fk.references.column,
+            refTd.pos.y,
+          );
 
-        const sourceLeft = td.pos.x;
-        const sourceRight = td.pos.x + td.renderedWidth;
-        const targetLeft = refTd.pos.x;
-        const targetRight = refTd.pos.x + refTd.renderedWidth;
+          const sourceLeft = td.pos.x;
+          const sourceRight = td.pos.x + td.renderedWidth;
+          const targetLeft = refTd.pos.x;
+          const targetRight = refTd.pos.x + refTd.renderedWidth;
 
-        const options = [
-          { sX: sourceRight, sSide: "right", tX: targetLeft, tSide: "left" },
-          { sX: sourceRight, sSide: "right", tX: targetRight, tSide: "right" },
-          { sX: sourceLeft, sSide: "left", tX: targetLeft, tSide: "left" },
-          { sX: sourceLeft, sSide: "left", tX: targetRight, tSide: "right" },
-        ];
+          const options = [
+            { sX: sourceRight, sSide: "right", tX: targetLeft, tSide: "left" },
+            {
+              sX: sourceRight,
+              sSide: "right",
+              tX: targetRight,
+              tSide: "right",
+            },
+            { sX: sourceLeft, sSide: "left", tX: targetLeft, tSide: "left" },
+            { sX: sourceLeft, sSide: "left", tX: targetRight, tSide: "right" },
+          ];
 
-        const bestOption = options.sort((a, b) => {
-          const distA = Math.abs(a.sX - a.tX);
-          const distB = Math.abs(b.sX - b.tX);
+          const bestOption = options.sort((a, b) => {
+            const distA = Math.abs(a.sX - a.tX);
+            const distB = Math.abs(b.sX - b.tX);
 
-          const penaltyA =
-            (a.sSide === "left" && a.sX < 5 ? 50 : 0) +
-            (a.tSide === "left" && a.tX < 5 ? 50 : 0);
-          const penaltyB =
-            (b.sSide === "left" && b.sX < 5 ? 50 : 0) +
-            (b.tSide === "left" && b.tX < 5 ? 50 : 0);
+            const penaltyA =
+              (a.sSide === "left" && a.sX < 5 ? 50 : 0) +
+              (a.tSide === "left" && a.tX < 5 ? 50 : 0);
+            const penaltyB =
+              (b.sSide === "left" && b.sX < 5 ? 50 : 0) +
+              (b.tSide === "left" && b.tX < 5 ? 50 : 0);
 
-          return distA + penaltyA - (distB + penaltyB);
-        })[0];
+            return distA + penaltyA - (distB + penaltyB);
+          })[0];
 
-        const direction = bestOption.tX < bestOption.sX ? "left" : "right";
+          const direction = bestOption.tX < bestOption.sX ? "left" : "right";
 
-        lineRenderer.drawLine(
-          { x: bestOption.sX, y: fkY, side: bestOption.sSide },
-          { x: bestOption.tX, y: pkY, side: bestOption.tSide },
-          fk.column,
-          direction,
-          td,
-          refTd,
-          fk,
-        );
+          lineRenderer.drawLine(
+            { x: bestOption.sX, y: fkY, side: bestOption.sSide },
+            { x: bestOption.tX, y: pkY, side: bestOption.tSide },
+            fk.column,
+            direction,
+            td,
+            refTd,
+            fk,
+          );
+        }
       }
     }
 
@@ -211,6 +219,8 @@ export class ERDRenderer {
             tableData,
             tableCornerMarkers,
             spacingCornerMarkers,
+            minY,
+            maxY,
           ) +
           "\n\n"
         );
@@ -221,6 +231,8 @@ export class ERDRenderer {
         const line = charGrid[y].join("");
         if (line.trim()) {
           debugLines.push(line.trimEnd());
+        } else if (this.layoutType === "detail" && y >= minY && y < maxY) {
+          debugLines.push("");
         }
       }
       return "\n\n" + ruler + "\n\n" + debugLines.join("\n") + "\n\n";
@@ -229,7 +241,16 @@ export class ERDRenderer {
     if (this.colorEnabled || this.invertEnabled) {
       return (
         "\n\n" +
-        this.applyColors(charGrid, tableBounds, relMap, tableData) +
+        this.applyColors(
+          charGrid,
+          tableBounds,
+          relMap,
+          tableData,
+          undefined,
+          undefined,
+          minY,
+          maxY,
+        ) +
         "\n\n"
       );
     }
@@ -239,6 +260,8 @@ export class ERDRenderer {
       const line = charGrid[y].join("");
       if (line.trim()) {
         lines.push(line.trimEnd());
+      } else if (this.layoutType === "detail" && y >= minY && y < maxY) {
+        lines.push("");
       }
     }
 
@@ -252,6 +275,8 @@ export class ERDRenderer {
     tableData: TableData[],
     tableCornerMarkers?: Set<string>,
     spacingCornerMarkers?: Set<string>,
+    minY: number = 0,
+    maxY: number = 0,
   ): string {
     const BG_WHITE = "\x1b[47m";
     const FG_BLACK = "\x1b[30m";
@@ -383,6 +408,8 @@ export class ERDRenderer {
         }
 
         result.push(finalLine);
+      } else if (this.layoutType === "detail" && y >= minY && y < maxY) {
+        result.push("");
       }
     }
 

@@ -38,7 +38,7 @@ export function parseArgs(): CLIOptions {
     .option("--max-width <columns>", "Maximum width in columns", undefined)
     .option(
       "-l, --layout <type>",
-      "Layout type (spaced, compact, default: spaced)",
+      "Layout type (spaced, compact, detail, default: spaced)",
       "spaced",
     )
     .option(

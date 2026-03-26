@@ -32,9 +32,9 @@ export const renderAction = {
       maxWidth: opts.maxWidth ? parseInt(opts.maxWidth, 10) : undefined,
       color: colorValue,
       stats: statsValue,
-      layout: (opts.layout === "compact" ? "compact" : "spaced") as
-        | "spaced"
-        | "compact",
+      layout: (["spaced", "compact", "detail"].includes(opts.layout || "")
+        ? opts.layout
+        : "spaced") as "spaced" | "compact" | "detail",
       debug: opts.debug,
       invert: invertValue,
     };

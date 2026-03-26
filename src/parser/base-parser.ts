@@ -1,6 +1,12 @@
-import { Column, ForeignKey, Table, IR } from '../types';
+import { Column, ForeignKey, Table, IR } from "../types";
 
-export type DatabaseType = 'sqlite' | 'mysql' | 'postgres' | 'oracle' | 'sqlserver' | 'mariadb';
+export type DatabaseType =
+  | "sqlite"
+  | "mysql"
+  | "postgres"
+  | "oracle"
+  | "sqlserver"
+  | "mariadb";
 
 export interface ParserOptions {
   dbType?: DatabaseType;
@@ -9,7 +15,7 @@ export interface ParserOptions {
 export abstract class SqlParser {
   protected dbType: DatabaseType;
 
-  constructor(dbType: DatabaseType = 'sqlite') {
+  constructor(dbType: DatabaseType = "sqlite") {
     this.dbType = dbType;
   }
 
@@ -17,22 +23,22 @@ export abstract class SqlParser {
 
   protected extractStatements(sqlContent: string): string[] {
     const statements: string[] = [];
-    let current = '';
+    let current = "";
     let parenDepth = 0;
 
     for (let i = 0; i < sqlContent.length; i++) {
       const char = sqlContent[i];
 
-      if (char === '(') {
+      if (char === "(") {
         parenDepth++;
         current += char;
-      } else if (char === ')') {
+      } else if (char === ")") {
         parenDepth--;
         current += char;
-      } else if (char === ';' && parenDepth === 0) {
+      } else if (char === ";" && parenDepth === 0) {
         current += char;
         statements.push(current.trim());
-        current = '';
+        current = "";
       } else {
         current += char;
       }
@@ -47,21 +53,21 @@ export abstract class SqlParser {
 
   protected splitIntoParts(body: string): string[] {
     const parts: string[] = [];
-    let current = '';
+    let current = "";
     let parenDepth = 0;
 
     for (let i = 0; i < body.length; i++) {
       const char = body[i];
 
-      if (char === '(') {
+      if (char === "(") {
         parenDepth++;
         current += char;
-      } else if (char === ')') {
+      } else if (char === ")") {
         parenDepth--;
         current += char;
-      } else if (char === ',' && parenDepth === 0) {
+      } else if (char === "," && parenDepth === 0) {
         parts.push(current.trim());
-        current = '';
+        current = "";
       } else {
         current += char;
       }
@@ -84,13 +90,13 @@ export abstract class SqlParser {
       for (const fk of table.foreignKeys) {
         const refTableName = fk.references.table.toLowerCase();
         const refTable = tableMap.get(refTableName);
-        const refColumn = fk.references.column.replace(/^`|`$/g, '');
+        const refColumn = fk.references.column.replace(/^`|`$/g, "");
         if (refTable) {
-          const hasRefCol = refTable.columns.some(c => c.name === refColumn);
+          const hasRefCol = refTable.columns.some((c) => c.name === refColumn);
           if (!hasRefCol) {
             refTable.columns.push({
               name: refColumn,
-              type: 'INTEGER',
+              type: "INTEGER",
             });
           }
         }
@@ -99,14 +105,22 @@ export abstract class SqlParser {
   }
 
   protected parseTableName(statement: string): string | null {
-    const match = statement.match(/CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?[`"']?(\w+)[`"']?\s*\(([\s\S]*)\)/i);
+    const match = statement.match(
+      /CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?[`"']?(\w+)[`"']?\s*\(([\s\S]*)\)/i,
+    );
     return match ? match[1] : null;
   }
 
-  protected parseTableBody(tableName: string, tableBody: string, parseColumn: (colDef: string) => { name: string; type: string } | null): Table {
+  protected parseTableBody(
+    tableName: string,
+    tableBody: string,
+    parseColumn: (colDef: string) => { name: string; type: string } | null,
+  ): Table {
     const columns: Column[] = [];
     let primaryKey: string | null = null;
     const foreignKeyConstraints: ForeignKey[] = [];
+    const uniqueColumns = new Set<string>();
+    const indexedColumns = new Map<string, string>(); // colName -> indexName
 
     const bodyParts = this.splitIntoParts(tableBody);
 
@@ -119,15 +133,36 @@ export abstract class SqlParser {
           primaryKey = pkMatch[1];
         }
       } else if (/\bFOREIGN\s+KEY\b/i.test(trimmed)) {
-        const fkMatch = trimmed.match(/FOREIGN\s+KEY\s*\(\s*([^)]+)\s*\)\s*REFERENCES\s+[`"']?(\w+)[`"']?\s*\(\s*([^)]+)\s*\)/i);
+        const fkMatch = trimmed.match(
+          /FOREIGN\s+KEY\s*\(\s*([^)]+)\s*\)\s*REFERENCES\s+[`"']?(\w+)[`"']?\s*\(\s*([^)]+)\s*\)/i,
+        );
         if (fkMatch) {
           foreignKeyConstraints.push({
-            column: fkMatch[1].replace(/^`|`$/g, '').trim(),
+            column: fkMatch[1].replace(/^`|`$/g, "").trim(),
             references: {
-              table: fkMatch[2].replace(/^`|`$/g, '').trim(),
-              column: fkMatch[3].replace(/^`|`$/g, '').trim(),
+              table: fkMatch[2].replace(/^`|`$/g, "").trim(),
+              column: fkMatch[3].replace(/^`|`$/g, "").trim(),
             },
           });
+        }
+      } else if (/^(?:CONSTRAINT\s+\w+\s+)?UNIQUE\b/i.test(trimmed)) {
+        const uqMatch = trimmed.match(/UNIQUE\s*\(\s*([^)]+)\s*\)/i);
+        if (uqMatch) {
+          uqMatch[1]
+            .split(",")
+            .forEach((col) => uniqueColumns.add(col.replace(/[`"'\s]/g, "")));
+        }
+      } else if (/^(?:INDEX|KEY)\b/i.test(trimmed)) {
+        const idxMatch = trimmed.match(
+          /(?:INDEX|KEY)\s+[`"']?(\w+)[`"']?\s*\(\s*([^)]+)\s*\)/i,
+        );
+        if (idxMatch) {
+          const idxName = idxMatch[1];
+          idxMatch[2]
+            .split(",")
+            .forEach((col) =>
+              indexedColumns.set(col.replace(/[`"'\s]/g, ""), idxName),
+            );
         }
       }
     }
@@ -151,20 +186,37 @@ export abstract class SqlParser {
         }
 
         let fkInfo: ForeignKey | null = null;
-        const refMatch = trimmed.match(/REFERENCES\s+[`"']?(\w+)[`"']?\s*\(\s*([^)]+)\s*\)/i);
+        const refMatch = trimmed.match(
+          /REFERENCES\s+[`"']?(\w+)[`"']?\s*\(\s*([^)]+)\s*\)/i,
+        );
         if (refMatch) {
           fkInfo = {
-            column: colName.replace(/^`|`$/g, ''),
+            column: colName.replace(/^`|`$/g, ""),
             references: {
-              table: refMatch[1].replace(/^`|`$/g, ''),
-              column: refMatch[2].replace(/^`|`$/g, '').trim(),
+              table: refMatch[1].replace(/^`|`$/g, ""),
+              column: refMatch[2].replace(/^`|`$/g, "").trim(),
             },
           };
         }
 
+        // Extract column-level metadata
+        const isNotNull = /\bNOT\s+NULL\b/i.test(trimmed);
+        const isInlineUnique = /\bUNIQUE\b/i.test(trimmed);
+        const defaultMatch = trimmed.match(
+          /\bDEFAULT\s+('(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|\S+)/i,
+        );
+        const defaultValue = defaultMatch
+          ? defaultMatch[1].replace(/^['"]|['"]$/g, "")
+          : undefined;
+
         columns.push({
           name: colName,
           type: colType,
+          nullable: !isNotNull && !/PRIMARY\s+KEY\b/i.test(trimmed),
+          unique: isInlineUnique || uniqueColumns.has(colName),
+          indexed: indexedColumns.has(colName),
+          indexName: indexedColumns.get(colName),
+          defaultValue,
         });
 
         if (fkInfo) {
@@ -177,7 +229,9 @@ export abstract class SqlParser {
   }
 
   protected extractTableBody(statement: string): string | null {
-    const match = statement.match(/CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?[`"']?(\w+)[`"']?\s*\(([\s\S]*)\)/i);
+    const match = statement.match(
+      /CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?[`"']?(\w+)[`"']?\s*\(([\s\S]*)\)/i,
+    );
     return match ? match[2] : null;
   }
 }
