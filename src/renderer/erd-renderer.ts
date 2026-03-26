@@ -145,6 +145,10 @@ export class ERDRenderer {
     const relMap = lineRenderer.getRelationshipMap();
 
     if (this.debugEnabled && grid && grid.cells) {
+      const ruler = this.generateDebugRuler(grid.totalWidth);
+      // Ruler is rendered as a separate prepended string so the blank separator
+      // line between it and the diagram is never filtered out by content checks.
+
       const tableCornerMarkers = new Set<string>();
       const spacingCornerMarkers = new Set<string>();
 
@@ -170,6 +174,9 @@ export class ERDRenderer {
 
           if (isTableContent) continue;
 
+          // Skip corner markers on the ruler row
+          if (cornerY === 0) continue;
+
           const isAdjacentToTableCell =
             gy > 0 && gx % 2 === 0 && (gy - 1) % 2 === 0;
 
@@ -185,6 +192,8 @@ export class ERDRenderer {
       for (const cp of grid.checkpoints) {
         if (cp.y < 0 || cp.y >= charGrid.length || cp.x < 0 || cp.x >= maxX)
           continue;
+        // Skip checkpoints on the ruler row
+        if (cp.y === 0) continue;
         // Skip checkpoints in table cells (even grid coordinates)
         if (cp.gridX % 2 === 0 && cp.gridY % 2 === 0) continue;
         charGrid[cp.y][cp.x] = "@";
@@ -192,6 +201,8 @@ export class ERDRenderer {
 
       if (this.colorEnabled) {
         return (
+          "\n\n" +
+          ruler +
           "\n\n" +
           this.applyColors(
             charGrid,
@@ -204,6 +215,15 @@ export class ERDRenderer {
           "\n\n"
         );
       }
+
+      const debugLines: string[] = [];
+      for (let y = 0; y < charGrid.length; y++) {
+        const line = charGrid[y].join("");
+        if (line.trim()) {
+          debugLines.push(line.trimEnd());
+        }
+      }
+      return "\n\n" + ruler + "\n\n" + debugLines.join("\n") + "\n\n";
     }
 
     if (this.colorEnabled || this.invertEnabled) {
@@ -412,5 +432,17 @@ export class ERDRenderer {
     );
     lines.push(`  ${"Columns:".padEnd(labelWidth)} ${stats.columns}`);
     return lines.join("\n");
+  }
+
+  private generateDebugRuler(maxWidth: number): string {
+    let ruler = "";
+    for (let i = 0; i < maxWidth; i++) {
+      if ((i + 1) % 10 === 0) {
+        ruler += (Math.floor((i + 1) / 10) % 10).toString();
+      } else {
+        ruler += "-";
+      }
+    }
+    return ruler;
   }
 }

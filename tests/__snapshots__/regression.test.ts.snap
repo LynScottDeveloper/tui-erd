@@ -61,6 +61,109 @@ Schema Stats:
   Columns:        21"
 `;
 
+exports[`Regression Tests renders mini-store-postgres-schema.sql correctly 1`] = `
+"
+
++----------------+            +------------------+          +-----------------+
+| ORDERS         |            | PRODUCTS         |          | ORDER_DETAILS   |
++----------------+            +------------------+product_id+-----------------+
+| * id           |-<--------  | * id             |-<-----   | * id            |
+| store_id (FK)  |-*----||-|-*| store_id (FK)    |     ||--*| order_id (FK)   |
+| client_id (FK) |-*-------|  | sku              |     ||--*| product_id (FK) |
+| order_number   |      || |  | name             |     ||   | quantity        |
+| total          |      || |  | description      |     ||   | price           |
+| user_id (FK)   |-*---||| |  | variant          |     ||   | created_at      |
+| tip            |     +|| |  | price            |     ||   +-----------------+
+| total_discount |     |+| |  | cost             |     ||
+| total_charges  |     ||+||-*| category_id (FK) |     +|
+| status         |     |||+|  | unit             |     |+
+| payment_method |     |||||  | stock            |     |
+| created_at     |     ||||+  | stock_required   |     |
++----------------+     |||||  | active           |     |
+                       |||||  | discountable     |     |
+                       |||||  | chargeable       |     |
+                       |||||  | created_at       |     |
+                       |||||  | updated_at       |     |
+             category_i|||||  +------------------+     |
+                       |||||                           |
+                       |||||                           |
+                       |||||                           |
+            store_id   +++++------------+--------------+
+             store_id  |||||
++---------------+      |||||  +---------------+             +---------------+
+| CATEGORIES    |      |||||  | LOGS          |             | CHARGES       |
++---------------+      |||||  +---------------+             +---------------+
+| * id          |-<----|||||  | * id          |             | * id          |
+| store_id (FK) |-*----|||||  | log_type      |        |---*| store_id (FK) |
+| name          |      |||||  | description   |        |    | name          |
+| active        |      |||||  | user_id (FK)  |-*-------|   | rate          |
+| created_at    |      |-----*| store_id (FK) |        ||   | active        |
+| updated_at    |      +||||  | created_at    |        ||   | created_at    |
++---------------+      |---+  +---------------+        ||   | updated_at    |
+                user_id||-+                            ||   +---------------+
+                       |||                             +|
+                       ||++                            |+
+                       |+--+                           ||
+                       |---+                           ||
+                       | |||                           ||
+            store_id   | |||     store_id              ||
+             client_id | |||                user_id    ||
+             store_id  | |||                           ||
+                       | |||                           ||
+                       | |||                           ||
+                       | |||                           ||
+                       | |||                           ||
+                       | |||                           ||
+                       +---+-------------+------------+-+
+                       |||||     store_id             ||
++-------------+        |||||  +---------------+       ||    +---------------+
+| STORES      |        |||||  | USERS         |       ||    | DISCOUNTS     |
++-------------+   store|||||  +---------------+       ||    +---------------+
+| * id        |-*------------*| * id          |-*--------   | * id          |
+| name        |        |||||-*| store_id (FK) |       |||--*| store_id (FK) |
+| description |        |||||  | name          |       |||   | name          |
+| phone       |        |||||  | email         |       |||   | value         |
+| email       |        +||||  | password      |       |||   | discount_type |
+| address     |        +||||  | active        |       |||   | active        |
+| notes       |        ++|||  | token         |       |||   | created_at    |
+| owner_id    |         +-+|  | role          |       |||   | updated_at    |
+| created_at  |          |||  | created_at    |       |+|   +---------------+
+| updated_at  |          ++|  | updated_at    |       +-+
++-------------+          +-|  +---------------+
+                         | |
+                         | |
+            store_id     | +
+                         | |
+                         | |
+                         | |
+                         | |
+                         | |
+                         | |
+                         | |
+                         +++
+                         ||
++---------------+        ||
+| CLIENTS       |        ||
++---------------+        ||
+| * id          |-<--------
+| store_id (FK) |-*------||
+| name          |        ||
+| email         |        ||
+| phone         |        ||
+| address       |        ||
+| notes         |        ||
+| created_at    |        ||
+| updated_at    |        +|
++---------------+         +
+
+
+Schema Stats:
+  Database:       mini
+  Tables:         10
+  Relationships:  14
+  Columns:        91"
+`;
+
 exports[`Regression Tests renders mysql-schema.sql correctly 1`] = `
 "
 

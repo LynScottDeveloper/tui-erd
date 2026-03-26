@@ -5,15 +5,7 @@ import {
   APP_DESCRIPTION,
 } from "../constants";
 
-const isDevMode = process.env.NODE_ENV === "development";
-
 export function showHelp(): void {
-  let debugLine = "";
-  if (isDevMode) {
-    debugLine =
-      "  -d, --debug             Enable debug mode (shows checkpoint markers)\n";
-  }
-
   console.log(`
 ${APP_DESCRIPTION}
 
@@ -27,7 +19,8 @@ Options:
   --max-width <columns>   Maximum width in columns
   -l, --layout <type>    Layout type (spaced, compact, default: spaced)
   -i, --invert [value]    Invert colors for light theme (on/off, default: off)
-  -r, --random [value]    Enable/disable random layout optimization (on/off, default: on)${debugLine ? "\n" + debugLine : ""}
+  -r, --random [value]    Enable/disable random layout optimization (on/off, default: on)
+  -d, --debug             Enable debug mode (shows checkpoint markers and ruler)
   -h, --help              Display this help information
   /?                      Display this help information
 

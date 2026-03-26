@@ -50,14 +50,14 @@ tui-erd -f sample/sqlite-schema.sql --layout compact
 # Disable random layout optimization
 tui-erd -f sample/sqlite-schema.sql --random false
 
-# Debug mode (requires NODE_ENV=development)
-NODE_ENV=development tui-erd -f sample/sqlite-schema.sql --debug
+# Debug mode
+tui-erd -f sample/sqlite-schema.sql --debug
 ```
 
 ### Command Line Options
 
 | Option                      | Short | Description                                             |
-| --------------------------- | ----- | ------------------------------------------------------- | 
+| --------------------------- | ----- | ------------------------------------------------------- |
 | `-f, --file <path>`         | `-f`  | Path to SQL schema file                                 |
 | `-t, --type <type>`         | `-t`  | Database type: sqlite, mysql, postgres, oracle, mariadb |
 | `-c, --color <on/off>`      | `-c`  | Enable/disable color output                             |
@@ -66,7 +66,7 @@ NODE_ENV=development tui-erd -f sample/sqlite-schema.sql --debug
 | `-w, --max-width <columns>` | `-w`  | Maximum diagram width in columns (default: 80)          |
 | `-l, --layout <type>`       | `-l`  | Layout: spaced (default), compact                       |
 | `-r, --random <bool>`       | `-r`  | Enable/disable random layout optimization (default: on) |
-| `-d, --debug`               | `-d`  | Show debug markers (dev mode only)                      |
+| `-d, --debug`               | `-d`  | Show debug markers and ruler                            |
 | `-v, --version`             | `-v`  | Output version number                                   |
 | `-h, --help`                | `-h`  | Show help message                                       |
 
@@ -185,13 +185,14 @@ tui-erd -f sample/sqlite-schema.sql
 tui-erd -f sample/postgres-schema.sql --type postgres
 
 # Debug layout with demo schema
-NODE_ENV=development tui-erd -f sample/demo-sqlite-schema.sql --debug
+tui-erd -f sample/demo-sqlite-schema.sql --debug
 ```
 
 ## Debug Mode
 
-When running with `NODE_ENV=development` and the `--debug` flag, the renderer displays:
+When running with the `--debug` flag, the renderer displays:
 
+- `---------1---------2...` ruler at the top showing character positions
 - `+` markers at grid cell corners (green for table cells, blue for spacing cells)
 - `@` markers at checkpoint positions (center of spacing cells)
 

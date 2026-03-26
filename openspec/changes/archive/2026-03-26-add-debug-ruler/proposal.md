@@ -7,14 +7,16 @@ When debugging layout issues in the ER diagram renderer, users need a visual ref
 - Add a horizontal character ruler displayed above the diagram when debug mode is enabled
 - The ruler spans the full `--max-width` character count
 - The ruler uses a repeating pattern (e.g., `---------1---------2...`) to indicate character positions
-- The ruler only appears when BOTH `NODE_ENV=development` AND `-d`/`--debug` flag are present
+- The ruler only appears when the `-d`/`--debug` flag is present
 
 ## Capabilities
 
 ### New Capabilities
+
 - `debug-ruler`: A character-position ruler displayed at the top of the debug output showing character positions from 0 to maxWidth
 
 ### Modified Capabilities
+
 - `debug-cell-markers`: No requirement changes - this is an orthogonal enhancement to existing debug visualization
 
 ## Impact

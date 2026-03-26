@@ -1,8 +1,6 @@
 import { Command } from "commander";
 import { APP_NAME, APP_VERSION, APP_DESCRIPTION } from "../constants";
 
-const isDevMode = process.env.NODE_ENV === "development";
-
 export interface CLIOptions {
   file: string;
   type: string;
@@ -51,15 +49,12 @@ export function parseArgs(): CLIOptions {
     .option(
       "-i, --invert [value]",
       "Invert colors for light theme (on/off, default: off)",
-    );
-
-  if (isDevMode) {
-    program.option(
+    )
+    .option(
       "-d, --debug",
-      "Enable debug mode (shows checkpoint markers)",
+      "Enable debug mode (shows checkpoint markers and ruler)",
       false,
     );
-  }
 
   program.parse(process.argv);
 

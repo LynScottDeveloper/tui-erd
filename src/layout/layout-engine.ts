@@ -49,28 +49,37 @@ export class LayoutEngine {
     
     let effectiveSpacingWidth: number;
     let horizontalPadding = 0;
+    const compactPaddingRatio = 0.08;
 
     if (this.layoutType === 'spaced') {
       // Spaced mode: use full width, tables span from 0 to maxWidth
-      // Distribute available space evenly: remaining space / (cols + 1) gaps
+      // Distribute available space to (cols - 1) spacing columns between tables
+      const numSpacingCols = Math.max(0, cols - 1);
       const availableForSpacing = Math.max(0, this.maxWidth - cols * tableCellWidth);
-      effectiveSpacingWidth = Math.max(1, Math.floor(availableForSpacing / (cols + 1)));
+      effectiveSpacingWidth = numSpacingCols > 0 ? Math.max(1, Math.floor(availableForSpacing / numSpacingCols)) : 1;
       
       // In spaced mode, start grid at x=0 and adjust first table position in placeTablesInCells
       horizontalPadding = 0;
     } else {
-      // Compact mode: use smaller spacing cells but keep at least 1 blank space
-      const compactSpacing = Math.floor(this.defaultSpacingWidth * 0.7);
+      // Compact mode: fixed horizontal padding on left and right
+      // Spacing columns shrink to fit
+      horizontalPadding = Math.floor(this.maxWidth * compactPaddingRatio);
+      
+      // Calculate available width for tables and spacing columns
+      const availableWidth = this.maxWidth - (horizontalPadding * 2);
+      const totalSpacingWidth = cols > 1 ? cols - 1 : 0;
+      
+      // Shrink spacing columns as much as possible but keep at least 2
       const minSpacing = 2;
-      effectiveSpacingWidth = Math.max(compactSpacing, minSpacing);
+      effectiveSpacingWidth = minSpacing;
       
-      // Calculate total width with compact spacing
-      const totalCompactWidth = cols * tableCellWidth + (cols - 1) * effectiveSpacingWidth;
-      const compactRemainingWidth = Math.max(0, this.maxWidth - totalCompactWidth);
-      
-      // Add horizontal padding only if there's room
-      if (compactRemainingWidth > 0 && cols > 1) {
-        horizontalPadding = Math.floor(compactRemainingWidth / 2);
+      // But we also want spacing to expand if there's room
+      // Use remaining space for spacing if available
+      const minTotalWidth = cols * tableCellWidth + totalSpacingWidth * minSpacing;
+      if (minTotalWidth < availableWidth) {
+        // We have extra space, distribute to spacing columns
+        const extraSpace = availableWidth - minTotalWidth;
+        effectiveSpacingWidth = minSpacing + Math.floor(extraSpace / (totalSpacingWidth || 1));
       }
     }
 
@@ -138,15 +147,15 @@ export class LayoutEngine {
     let currentY = 0;
     for (let gy = 0; gy < cellsY; gy++) {
       const row: Cell[] = [];
-      const cellHeight = tableCellHeight;  // All cells same height for uniform grid
+      const isSpacingRow = gy % 2 === 1;
+      const cellHeight = isSpacingRow ? Math.min(spacingHeight, 3) : tableCellHeight;
       
       let currentX = horizontalPadding;
       for (let gx = 0; gx < cellsX; gx++) {
         const isSpacingCol = gx % 2 === 1;  // odd columns are spacing
         const isSpacingRow = gy % 2 === 1;  // odd rows are spacing
         const isSpacingCell = isSpacingCol || isSpacingRow;  // spacing if either row or col is odd
-        // Use uniform width for all columns - the larger of table and spacing width
-        const cellWidth = Math.max(tableCellWidth, spacingWidth);
+        const cellWidth = isSpacingCol ? spacingWidth : tableCellWidth;
         
         const isTableCell = gx % 2 === 0 && gy % 2 === 0;  // Table cells at even col, even row
         const cell: Cell = {
@@ -235,15 +244,12 @@ export class LayoutEngine {
       }
 
       if (this.layoutType === 'spaced') {
-        // Spaced mode: center tables in their cells
+        // Spaced mode: tables stretch to fill their cells
         const cellX = tableCol * 2;
         const cellY = tableRow * 2;
         const cell = grid.cells[cellY][cellX];
-        const tableHeight = tableHeights.get(table.name) || 5;
-        const offsetX = Math.floor((cell.width - tableWidth) / 2);
-        const offsetY = Math.floor((cell.height - tableHeight) / 2);
-        x = cell.x + offsetX;
-        y = cell.y + offsetY;
+        x = cell.x;
+        y = cell.y;
       } else {
         // Compact mode: center tables in their cells
         const cellX = tableCol * 2;
