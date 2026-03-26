@@ -235,6 +235,25 @@ export class LayoutEngine {
       currentY += rowH;
     }
 
+    // Clear and rebuild checkpoints based on new types
+    grid.checkpoints = [];
+    for (let gy = 0; gy < grid.cells.length; gy++) {
+      for (let gx = 0; gx < grid.cells[gy].length; gx++) {
+        const cell = grid.cells[gy][gx];
+        if (cell.type === CellType.CHECKPOINT) {
+          grid.checkpoints.push({
+            x: cell.x + Math.floor(cell.width / 2),
+            y: cell.y + Math.floor(cell.height / 2),
+            width: cell.width,
+            height: cell.height,
+            gridX: gx,
+            gridY: gy,
+            neighbors: [],
+          });
+        }
+      }
+    }
+
     grid.totalWidth = spacingWidth + tableColWidth + spacingWidth;
     grid.totalHeight = grid.cells.reduce((sum, row) => sum + row[0].height, 0);
 

@@ -1,4 +1,11 @@
-import { Table, TablePosition, TableData, RenderOptions, Grid } from "../types";
+import {
+  Table,
+  TablePosition,
+  TableData,
+  RenderOptions,
+  Grid,
+  CellType,
+} from "../types";
 import { TableRenderer } from "./table-renderer";
 import { LineRenderer } from "./line-renderer";
 
@@ -202,8 +209,17 @@ export class ERDRenderer {
           continue;
         // Skip checkpoints on the ruler row
         if (cp.y === 0) continue;
-        // Skip checkpoints in table cells (even grid coordinates)
-        if (cp.gridX % 2 === 0 && cp.gridY % 2 === 0) continue;
+        
+        // Skip checkpoints if they are actually inside a table cell 
+        // (this is a safety check as checkpoints should only be in spacing cells)
+        if (
+          grid.cells[cp.gridY] &&
+          grid.cells[cp.gridY][cp.gridX] &&
+          grid.cells[cp.gridY][cp.gridX].type === CellType.TABLE
+        ) {
+          continue;
+        }
+        
         charGrid[cp.y][cp.x] = "@";
       }
 
