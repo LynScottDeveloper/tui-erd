@@ -4,16 +4,15 @@ A Terminal UI Entity-Relationship Diagram generator that visualizes SQL database
 
 ## Features
 
-- **Multi-DB Support**: Generate ERD diagrams from SQLite databases (with support for additional databases via flags)
+- **Multi-DB Support**: Generate ERD diagrams from SQLite, MySQL, PostgreSQL, Oracle, and MariaDB databases
 - **Interactive Terminal Rendering**: Color-coded, ASCII-based ERD visualization
 - **Multiple Layout Options**:
-  - `horizontal`: Tables arranged horizontally
-  - `vertical`: Tables arranged vertically
-  - `grid`: Grid-based layout with automatic spacing
+  - `spaced`: Full-width layout with uniform grid spacing between tables
+  - `compact`: Minimal spacing layout for compact diagrams
 - **Theme Support**: Toggle between dark and light themes
-- **Custom Width Control**: Set maximum diagram width with `--max-width` flag
+- **Custom Width Control**: Set maximum diagram width (default: 80 columns)
 - **Relationship Lines**: Visual connectors showing table relationships with cardinality indicators
-- **Cardinality Display**: Clear notation of relationship types (1:1, 1:N, M:N)
+- **Debug Mode**: Visualize grid cells and checkpoints for debugging layout issues
 
 ## Installation
 
@@ -44,6 +43,15 @@ tui-erd -f sample/sqlite-schema.sql --max-width 100
 
 # Specify database type (default: sqlite)
 tui-erd -f sample/sqlite-schema.sql --type sqlite
+
+# Use compact layout
+tui-erd -f sample/sqlite-schema.sql --layout compact
+
+# Disable random layout optimization
+tui-erd -f sample/sqlite-schema.sql --random false
+
+# Debug mode (requires NODE_ENV=development)
+NODE_ENV=development tui-erd -f sample/sqlite-schema.sql --debug
 ```
 
 ### Command Line Options
@@ -51,12 +59,15 @@ tui-erd -f sample/sqlite-schema.sql --type sqlite
 | Option                  | Short | Description                                              |
 | ----------------------- | ----- | -------------------------------------------------------- |
 | `-f, --file <path>`     | `-f`  | Path to SQL schema file                                  |
-| `-t, --type <type>`     | `-t`  | Database type: sqlite, mysql, postgres (default: sqlite) |
-| `--color <on\|off>`     | -     | Enable/disable color output                              |
-| `--theme <theme>`       | -     | Theme: dark or light                                     |
-| `--max-width <columns>` | -     | Maximum diagram width in columns                         |
-| `--layout <type>`       | -     | Layout type: auto (default)                              |
-| `-V, --version`         | -     | Output version number                                    |
+| `-t, --type <type>`     | `-t`  | Database type: sqlite, mysql, postgres, oracle, mariadb  |
+| `-c, --color <on|off>`  | `-c`  | Enable/disable color output                              |
+| `-s, --stats <on|off>`  | `-s`  | Enable/disable stats display                             |
+| `-i, --invert <bool>`   | `-i`  | Invert colors: false=dark (default), true=light           |
+| `-w, --max-width <columns>` | `-w` | Maximum diagram width in columns (default: 80)          |
+| `-l, --layout <type>`   | `-l`  | Layout: spaced (default), compact                        |
+| `-r, --random <bool>`   | `-r`  | Enable/disable random layout optimization (default: on) |
+| `-d, --debug`           | `-d`  | Show debug markers (dev mode only)                      |
+| `-v, --version`          | `-v` | Output version number                                    |
 | `-h, --help`            | -     | Show help message                                        |
 
 ## Examples
@@ -111,10 +122,10 @@ CREATE TABLE order_items (
       | email      |                user_id            |   | total        |
       | created_at |                                   |   | status       |
       +------------+                                   |   | created_at   |
-                                                       |   +--------------+
-                                                       |
-                                                       |
-                                                       |
+                                                        |   +--------------+
+                                                        |
+                                                        |
+                                                        |
       +------------+                                   |   +-----------------+
       | PRODUCTS   |                                   |   | ORDER_ITEMS     |
       +------------+                                   |   +-----------------+
@@ -123,7 +134,7 @@ CREATE TABLE order_items (
       | price      |                   +------------------*| product_id (FK) |
       | stock      |              product_id               | quantity        |
       +------------+                                       | price           |
-                                                           +-----------------+
+                                                            +-----------------+
 ```
 
 This diagram shows:
@@ -139,22 +150,23 @@ This diagram shows:
 ### Modules
 
 - **Parser** (`src/parser/`): Parses SQL schemas and extracts table/relationship information
-- **Layout** (`src/layout/`): Arranges tables and relationships in specified layout patterns
+- **Layout** (`src/layout/`): Arranges tables and relationships using grid-based algorithms
 - **Renderer** (`src/renderer/`): Renders the ERD diagram with ASCII art and styling
 
 ### Components
 
 ```
 src/
-├── index.js          # CLI entry point
+├── index.ts          # CLI entry point
 ├── parser/           # SQL schema parsing
-│   └── parser.js     # Parse SQL and extract entities
+│   └── table-parser.ts # Parse SQL and extract entities
 ├── layout/           # Layout algorithms
-│   ├── grid.js       # Grid-based layout
-│   ├── horizontal.js # Horizontal arrangement
-│   └── vertical.js   # Vertical arrangement
-└── renderer/         # Rendering logic
-    └── renderer.js   # Generate ASCII art output
+│   └── layout-engine.ts # Grid-based layout with spaced/compact modes
+├── renderer/         # Rendering logic
+│   ├── erd-renderer.ts  # Main ERD renderer
+│   └── line-renderer.ts # Relationship line drawing
+└── config/           # Configuration management
+    └── index.ts      # Config loading and defaults
 ```
 
 ## Sample Databases
@@ -162,15 +174,28 @@ src/
 The `sample/` directory contains example SQL schemas for testing:
 
 - `sqlite-schema.sql`: SQLite e-commerce schema (users, orders, products, order_items)
+- `demo-sqlite-schema.sql`: Demo schema for testing grid layout and relationships
 - `postgres-schema.sql`: PostgreSQL multi-tenant schema (tenants, roles, users, refresh_tokens, files, logs, mails)
 
 ```bash
 # Test with SQLite sample schema
-tui-erd sample/sqlite-schema.sql
+tui-erd -f sample/sqlite-schema.sql
 
 # Test with PostgreSQL sample schema
-tui-erd sample/postgres-schema.sql --type postgres
+tui-erd -f sample/postgres-schema.sql --type postgres
+
+# Debug layout with demo schema
+NODE_ENV=development tui-erd -f sample/demo-sqlite-schema.sql --debug
 ```
+
+## Debug Mode
+
+When running with `NODE_ENV=development` and the `--debug` flag, the renderer displays:
+
+- `+` markers at grid cell corners (green for table cells, blue for spacing cells)
+- `@` markers at checkpoint positions (center of spacing cells)
+
+This helps visualize how the layout engine positions tables and routes relationship lines.
 
 ## License
 

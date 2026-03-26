@@ -1,5 +1,30 @@
 // Jest Snapshot v1, https://goo.gl/fbAQLP
 
+exports[`Regression Tests renders demo-sqlite-schema.sql correctly 1`] = `
+"
+
+ +------------+              +------------+              +------------+
+ | T5         |              | T3         |              | T4         |
+ +------------+              +------------+              +------------+
+ | * id       |              | * id       |      +------>| * id       |
+ | name       |              | name       |      |       | name       |
+ +------------+              | t4_id (FK) |-*----|       +------------+
+                             +------------+     t4_id
+ +------------+              +------------+              +------------+
+ | T2         |              | T6         |              | T1         |
+ +------------+              +------------+              +------------+
+ | * id       |              | * id       |              | * id       |
+ | name       |              | name       |              | name       |
+ +------------+              +------------+              +------------+
+
+
+Schema Stats:
+  Database:       demo
+  Tables:         6
+  Relationships:  1
+  Columns:        13"
+`;
+
 exports[`Regression Tests renders mariadb-schema.sql correctly 1`] = `
 "
 
