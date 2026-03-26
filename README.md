@@ -57,18 +57,18 @@ NODE_ENV=development tui-erd -f sample/sqlite-schema.sql --debug
 ### Command Line Options
 
 | Option                      | Short | Description                                             |
-| --------------------------- | ----- | ------------------------------------------------------- | ---------------------------- |
+| --------------------------- | ----- | ------------------------------------------------------- | 
 | `-f, --file <path>`         | `-f`  | Path to SQL schema file                                 |
 | `-t, --type <type>`         | `-t`  | Database type: sqlite, mysql, postgres, oracle, mariadb |
-| `-c, --color <on            | off>` | `-c`                                                    | Enable/disable color output  |
-| `-s, --stats <on            | off>` | `-s`                                                    | Enable/disable stats display |
+| `-c, --color <on/off>`      | `-c`  | Enable/disable color output                             |
+| `-s, --stats <on/off>`      | `-s`  | Enable/disable stats display                            |
 | `-i, --invert <bool>`       | `-i`  | Invert colors: false=dark (default), true=light         |
 | `-w, --max-width <columns>` | `-w`  | Maximum diagram width in columns (default: 80)          |
 | `-l, --layout <type>`       | `-l`  | Layout: spaced (default), compact                       |
 | `-r, --random <bool>`       | `-r`  | Enable/disable random layout optimization (default: on) |
 | `-d, --debug`               | `-d`  | Show debug markers (dev mode only)                      |
 | `-v, --version`             | `-v`  | Output version number                                   |
-| `-h, --help`                | -     | Show help message                                       |
+| `-h, --help`                | `-h`  | Show help message                                       |
 
 ## Examples
 
