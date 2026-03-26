@@ -29,7 +29,7 @@ export class SqlserverAdapter extends SqlParser {
 
   protected parseColumn(colDef: string): { name: string; type: string } | null {
     const cleaned = this.removeSchemaPrefix(colDef);
-    const colMatch = cleaned.match(/^(\w+)\s+(\w+(?:\s*\([^)]*\))?)/i);
+    const colMatch = cleaned.match(/^(?:\[)?(\w+)(?:\])?\s+(\w+(?:\s*\([^)]*\))?)/i);
     if (colMatch) {
       const colName = colMatch[1];
       let colType = colMatch[2].trim().replace(/\s+/g, ' ');

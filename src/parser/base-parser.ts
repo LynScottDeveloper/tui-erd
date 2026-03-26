@@ -106,7 +106,7 @@ export abstract class SqlParser {
 
   protected parseTableName(statement: string): string | null {
     const match = statement.match(
-      /CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?[`"']?(\w+)[`"']?\s*\(([\s\S]*)\)/i,
+      /CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:[`"'\[])?([\w.]+)(?:[`"'\]])?\s*\(([\s\S]*)\)/i,
     );
     return match ? match[1] : null;
   }
@@ -230,7 +230,7 @@ export abstract class SqlParser {
 
   protected extractTableBody(statement: string): string | null {
     const match = statement.match(
-      /CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?[`"']?(\w+)[`"']?\s*\(([\s\S]*)\)/i,
+      /CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:[`"'\[])?([\w.]+)(?:[`"'\]])?\s*\(([\s\S]*)\)/i,
     );
     return match ? match[2] : null;
   }

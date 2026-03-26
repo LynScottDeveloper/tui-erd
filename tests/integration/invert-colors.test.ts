@@ -1,7 +1,7 @@
-import { LayoutEngine } from "../src/layout/layout-engine";
-import { ERDRenderer } from "../src/renderer/erd-renderer";
-import { Table } from "../src/types";
-import { loadConfig } from "../src/config";
+import { LayoutEngine } from "../../src/layout/layout-engine";
+import { ERDRenderer } from "../../src/renderer/erd-renderer";
+import { Table } from "../../src/types";
+import { loadConfig } from "../../src/config";
 
 const BG_WHITE = "\x1b[47m";
 const FG_BLACK = "\x1b[30m";

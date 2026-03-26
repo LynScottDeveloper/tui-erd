@@ -1,6 +1,6 @@
-import { LayoutEngine } from '../src/layout/layout-engine';
-import { ERDRenderer } from '../src/renderer/erd-renderer';
-import { Table, Column } from '../src/types';
+import { LayoutEngine } from "../../src/layout/layout-engine";
+import { ERDRenderer } from "../../src/renderer/erd-renderer";
+import { Table, Column } from "../../src/types";
 
 describe('Complex Schema Rendering', () => {
   let layoutEngine: LayoutEngine;

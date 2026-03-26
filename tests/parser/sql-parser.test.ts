@@ -1,4 +1,4 @@
-import { parseSql } from '../src/parser/sql-parser';
+import { parseSql } from '../../src/parser/sql-parser';
 
 describe('SQL Parser', () => {
   test('parses simple CREATE TABLE statement', () => {

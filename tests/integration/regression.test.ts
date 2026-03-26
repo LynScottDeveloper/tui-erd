@@ -1,12 +1,12 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { parseSql } from '../src/parser/sql-parser';
-import { LayoutEngine } from '../src/layout/layout-engine';
-import { ERDRenderer } from '../src/renderer/erd-renderer';
-import { DatabaseType } from '../src/parser/base-parser';
+import { parseSql } from '../../src/parser/sql-parser';
+import { LayoutEngine } from '../../src/layout/layout-engine';
+import { ERDRenderer } from '../../src/renderer/erd-renderer';
+import { DatabaseType } from '../../src/parser/base-parser';
 
 describe('Regression Tests', () => {
-  const sampleDir = path.resolve(__dirname, '../sample');
+  const sampleDir = path.resolve(__dirname, '../../sample');
   const files = fs.readdirSync(sampleDir).filter(f => f.endsWith('.sql'));
 
   // Deterministic Math.random mock for optimization loop reproducibility
