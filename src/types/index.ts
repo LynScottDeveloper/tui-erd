@@ -23,32 +23,34 @@ export class Table implements TableInterface {
     name: string,
     columns: Column[] = [],
     primaryKey: string | null = null,
-    foreignKeys: ForeignKey[] = []
+    foreignKeys: ForeignKey[] = [],
   ) {
     this.name = name;
-    this.columns = columns.map(c =>
-      c instanceof Table ? c : { name: c.name, type: c.type }
+    this.columns = columns.map((c) =>
+      c instanceof Table ? c : { name: c.name, type: c.type },
     );
     this.primaryKey = primaryKey;
-    this.foreignKeys = foreignKeys.map(fk =>
-      fk instanceof Table ? fk : { column: fk.column, references: fk.references }
+    this.foreignKeys = foreignKeys.map((fk) =>
+      fk instanceof Table
+        ? fk
+        : { column: fk.column, references: fk.references },
     );
   }
 
   getColumn(name: string): Column | undefined {
-    return this.columns.find(c => c.name === name);
+    return this.columns.find((c) => c.name === name);
   }
 
   getForeignKeyForColumn(columnName: string): ForeignKey | undefined {
-    return this.foreignKeys.find(fk => fk.column === columnName);
+    return this.foreignKeys.find((fk) => fk.column === columnName);
   }
 
   getReferencedTable(): string[] {
-    return [...new Set(this.foreignKeys.map(fk => fk.references.table))];
+    return [...new Set(this.foreignKeys.map((fk) => fk.references.table))];
   }
 
   getReferencedBy(): string[] {
-    return [...new Set(this.foreignKeys.map(fk => fk.references.table))];
+    return [...new Set(this.foreignKeys.map((fk) => fk.references.table))];
   }
 }
 
@@ -79,19 +81,19 @@ export interface TablePosition {
 export interface RenderOptions {
   color?: boolean;
   stats?: boolean;
-  theme?: string;
   dbType?: string;
   debug?: boolean;
-  layout?: 'spaced' | 'compact';
+  layout?: "spaced" | "compact";
+  invert?: boolean;
 }
 
 export interface Config {
   maxWidth: number;
   color: boolean;
   stats: boolean;
-  theme: 'dark' | 'light';
-  layout: 'spaced' | 'compact';
+  layout: "spaced" | "compact";
   debug: boolean;
+  invert: boolean;
 }
 
 export interface CLIOptions {
@@ -99,7 +101,6 @@ export interface CLIOptions {
   type: string;
   color?: boolean | undefined;
   stats?: boolean | undefined;
-  theme?: string;
   maxWidth?: string;
   layout?: string;
 }
@@ -120,13 +121,13 @@ export interface LayoutOptions {
   spacingWidth?: number;
   spacingHeight?: number;
   random?: boolean;
-  layout?: 'spaced' | 'compact';
+  layout?: "spaced" | "compact";
 }
 
 export enum CellType {
-  TABLE = 'TABLE',
-  SPACING = 'SPACING',
-  CHECKPOINT = 'CHECKPOINT'
+  TABLE = "TABLE",
+  SPACING = "SPACING",
+  CHECKPOINT = "CHECKPOINT",
 }
 
 export interface Cell {
@@ -152,7 +153,10 @@ export interface Checkpoint {
 export interface Grid {
   cells: Cell[][];
   checkpoints: Checkpoint[];
-  tablePositions: Map<string, { cellX: number; cellY: number; x: number; y: number }>;
+  tablePositions: Map<
+    string,
+    { cellX: number; cellY: number; x: number; y: number }
+  >;
   cellWidth: number;
   cellHeight: number;
   spacingWidth: number;

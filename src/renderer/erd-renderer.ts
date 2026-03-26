@@ -1,19 +1,21 @@
-import { Table, TablePosition, TableData, RenderOptions, Grid } from '../types';
-import { TableRenderer } from './table-renderer';
-import { LineRenderer } from './line-renderer';
+import { Table, TablePosition, TableData, RenderOptions, Grid } from "../types";
+import { TableRenderer } from "./table-renderer";
+import { LineRenderer } from "./line-renderer";
 
 export class ERDRenderer {
   private colorEnabled: boolean;
   private statsEnabled: boolean;
   private debugEnabled: boolean;
-  private layoutType: 'spaced' | 'compact';
+  private invertEnabled: boolean;
+  private layoutType: "spaced" | "compact";
   private tableRenderer: TableRenderer;
 
   constructor(options: RenderOptions = {}) {
     this.colorEnabled = options.color !== false;
     this.statsEnabled = options.stats === true;
     this.debugEnabled = options.debug === true;
-    this.layoutType = options.layout || 'spaced';
+    this.invertEnabled = options.invert === true;
+    this.layoutType = options.layout || "spaced";
     this.tableRenderer = new TableRenderer();
   }
 
@@ -21,19 +23,24 @@ export class ERDRenderer {
     tables: Table[],
     positions: Map<string, TablePosition>,
     grid: Grid,
-    options: RenderOptions = {}
+    options: RenderOptions = {},
   ): string {
     if (!tables || tables.length === 0) {
-      return 'No tables found in schema.';
+      return "No tables found in schema.";
     }
 
-    const tableData: TableData[] = tables.map(table => {
+    const tableData: TableData[] = tables.map((table) => {
       const pos = positions.get(table.name);
       if (!pos) {
         throw new Error(`No position found for table: ${table.name}`);
       }
       const tableWidth = this.tableRenderer.calculateWidth(table);
-      const rendered = this.tableRenderer.render(table, pos.x, pos.y, tableWidth);
+      const rendered = this.tableRenderer.render(
+        table,
+        pos.x,
+        pos.y,
+        tableWidth,
+      );
       return {
         table,
         pos,
@@ -44,7 +51,7 @@ export class ERDRenderer {
     const output = this.formatOutput(tableData, grid);
 
     if (this.statsEnabled) {
-      const stats = this.calculateStats(tables, options.dbType || 'sqlite');
+      const stats = this.calculateStats(tables, options.dbType || "sqlite");
       return output + this.formatStats(stats);
     }
 
@@ -52,12 +59,12 @@ export class ERDRenderer {
   }
 
   private formatOutput(tableData: TableData[], grid: Grid): string {
-    const maxY = Math.max(...tableData.map(t => t.pos.y + t.height));
+    const maxY = Math.max(...tableData.map((t) => t.pos.y + t.height));
     const maxX = grid ? grid.totalWidth + 20 : 150;
 
     const charGrid: string[][] = [];
     for (let y = 0; y < maxY + 20; y++) {
-      charGrid.push(new Array(maxX).fill(' '));
+      charGrid.push(new Array(maxX).fill(" "));
     }
 
     const tableBounds = new Set<string>();
@@ -70,15 +77,30 @@ export class ERDRenderer {
       }
     }
 
-    const lineRenderer = new LineRenderer(charGrid, tableBounds, tableData, grid);
+    const lineRenderer = new LineRenderer(
+      charGrid,
+      tableBounds,
+      tableData,
+      grid,
+    );
 
     for (const td of tableData) {
       for (const fk of td.table.foreignKeys) {
-        const refTd = tableData.find(t => t.table.name === fk.references.table);
+        const refTd = tableData.find(
+          (t) => t.table.name === fk.references.table,
+        );
         if (!refTd) continue;
 
-        const fkY = this.tableRenderer.getColumnY(td.table, fk.column, td.pos.y);
-        const pkY = this.tableRenderer.getColumnY(refTd.table, fk.references.column, refTd.pos.y);
+        const fkY = this.tableRenderer.getColumnY(
+          td.table,
+          fk.column,
+          td.pos.y,
+        );
+        const pkY = this.tableRenderer.getColumnY(
+          refTd.table,
+          fk.references.column,
+          refTd.pos.y,
+        );
 
         const sourceLeft = td.pos.x;
         const sourceRight = td.pos.x + td.renderedWidth;
@@ -86,23 +108,27 @@ export class ERDRenderer {
         const targetRight = refTd.pos.x + refTd.renderedWidth;
 
         const options = [
-          { sX: sourceRight, sSide: 'right', tX: targetLeft, tSide: 'left' },
-          { sX: sourceRight, sSide: 'right', tX: targetRight, tSide: 'right' },
-          { sX: sourceLeft, sSide: 'left', tX: targetLeft, tSide: 'left' },
-          { sX: sourceLeft, sSide: 'left', tX: targetRight, tSide: 'right' }
+          { sX: sourceRight, sSide: "right", tX: targetLeft, tSide: "left" },
+          { sX: sourceRight, sSide: "right", tX: targetRight, tSide: "right" },
+          { sX: sourceLeft, sSide: "left", tX: targetLeft, tSide: "left" },
+          { sX: sourceLeft, sSide: "left", tX: targetRight, tSide: "right" },
         ];
 
         const bestOption = options.sort((a, b) => {
           const distA = Math.abs(a.sX - a.tX);
           const distB = Math.abs(b.sX - b.tX);
 
-          const penaltyA = (a.sSide === 'left' && a.sX < 5 ? 50 : 0) + (a.tSide === 'left' && a.tX < 5 ? 50 : 0);
-          const penaltyB = (b.sSide === 'left' && b.sX < 5 ? 50 : 0) + (b.tSide === 'left' && b.tX < 5 ? 50 : 0);
+          const penaltyA =
+            (a.sSide === "left" && a.sX < 5 ? 50 : 0) +
+            (a.tSide === "left" && a.tX < 5 ? 50 : 0);
+          const penaltyB =
+            (b.sSide === "left" && b.sX < 5 ? 50 : 0) +
+            (b.tSide === "left" && b.tX < 5 ? 50 : 0);
 
-          return (distA + penaltyA) - (distB + penaltyB);
+          return distA + penaltyA - (distB + penaltyB);
         })[0];
 
-        const direction = bestOption.tX < bestOption.sX ? 'left' : 'right';
+        const direction = bestOption.tX < bestOption.sX ? "left" : "right";
 
         lineRenderer.drawLine(
           { x: bestOption.sX, y: fkY, side: bestOption.sSide },
@@ -111,7 +137,7 @@ export class ERDRenderer {
           direction,
           td,
           refTd,
-          fk
+          fk,
         );
       }
     }
@@ -121,89 +147,165 @@ export class ERDRenderer {
     if (this.debugEnabled && grid && grid.cells) {
       const tableCornerMarkers = new Set<string>();
       const spacingCornerMarkers = new Set<string>();
-      
+
       for (let gy = 0; gy < grid.cells.length; gy++) {
         for (let gx = 0; gx < grid.cells[gy].length; gx++) {
           const cell = grid.cells[gy][gx];
           const cornerX = cell.x + cell.width - 1;
           const cornerY = cell.y;
-          
-          if (cornerY < 0 || cornerY >= charGrid.length || cornerX < 0 || cornerX >= maxX) continue;
-          
+
+          if (
+            cornerY < 0 ||
+            cornerY >= charGrid.length ||
+            cornerX < 0 ||
+            cornerX >= maxX
+          )
+            continue;
+
           const isLine = relMap.has(`${cornerX},${cornerY}`);
           if (isLine) continue;
 
-          const isTableCell = gx % 2 === 0 && gy % 2 === 0;  // table cells at even col, even row
+          const isTableCell = gx % 2 === 0 && gy % 2 === 0; // table cells at even col, even row
           const isTableContent = tableBounds.has(`${cornerX},${cornerY}`);
-          
+
           if (isTableContent) continue;
 
-          const isAdjacentToTableCell = (gy > 0 && gx % 2 === 0 && (gy - 1) % 2 === 0);
-          
+          const isAdjacentToTableCell =
+            gy > 0 && gx % 2 === 0 && (gy - 1) % 2 === 0;
+
           if (isAdjacentToTableCell) {
             tableCornerMarkers.add(`${cornerX},${cornerY}`);
           } else {
             spacingCornerMarkers.add(`${cornerX},${cornerY}`);
           }
-          charGrid[cornerY][cornerX] = '+';
+          charGrid[cornerY][cornerX] = "+";
         }
       }
-      
+
       for (const cp of grid.checkpoints) {
-        if (cp.y < 0 || cp.y >= charGrid.length || cp.x < 0 || cp.x >= maxX) continue;
+        if (cp.y < 0 || cp.y >= charGrid.length || cp.x < 0 || cp.x >= maxX)
+          continue;
         // Skip checkpoints in table cells (even grid coordinates)
         if (cp.gridX % 2 === 0 && cp.gridY % 2 === 0) continue;
-        charGrid[cp.y][cp.x] = '@';
+        charGrid[cp.y][cp.x] = "@";
       }
 
       if (this.colorEnabled) {
-        return '\n\n' + this.applyColors(charGrid, tableBounds, relMap, tableCornerMarkers, spacingCornerMarkers) + '\n\n';
+        return (
+          "\n\n" +
+          this.applyColors(
+            charGrid,
+            tableBounds,
+            relMap,
+            tableData,
+            tableCornerMarkers,
+            spacingCornerMarkers,
+          ) +
+          "\n\n"
+        );
       }
     }
 
-    if (this.colorEnabled) {
-      return '\n\n' + this.applyColors(charGrid, tableBounds, relMap) + '\n\n';
+    if (this.colorEnabled || this.invertEnabled) {
+      return (
+        "\n\n" +
+        this.applyColors(charGrid, tableBounds, relMap, tableData) +
+        "\n\n"
+      );
     }
 
     const lines: string[] = [];
     for (let y = 0; y < charGrid.length; y++) {
-      const line = charGrid[y].join('');
+      const line = charGrid[y].join("");
       if (line.trim()) {
         lines.push(line.trimEnd());
       }
     }
 
-    return '\n\n' + lines.join('\n') + '\n\n';
+    return "\n\n" + lines.join("\n") + "\n\n";
   }
 
   private applyColors(
-    charGrid: string[][], 
-    tableBounds: Set<string>, 
+    charGrid: string[][],
+    tableBounds: Set<string>,
     relMap: Map<string, number>,
+    tableData: TableData[],
     tableCornerMarkers?: Set<string>,
-    spacingCornerMarkers?: Set<string>
+    spacingCornerMarkers?: Set<string>,
   ): string {
-    const PK_COLOR = '\x1b[38;5;82m';
-    const FK_COLOR = '\x1b[38;5;75m';
-    const DEBUG_COLOR = '\x1b[38;5;82m';
-    const SPACING_CORNER_COLOR = '\x1b[38;5;51m';
-    const RESET = '\x1b[0m';
-    
+    const BG_WHITE = "\x1b[47m";
+    const FG_BLACK = "\x1b[30m";
+    const PK_FG = "\x1b[38;5;82m";
+    const FK_FG = "\x1b[38;5;75m";
+    // When color is off but invert is on, PK/FK get invert bg+black text (no colored highlight)
+    const PK_COLOR = this.colorEnabled
+      ? this.invertEnabled
+        ? BG_WHITE + PK_FG
+        : PK_FG
+      : this.invertEnabled
+        ? BG_WHITE + FG_BLACK
+        : "";
+    const FK_COLOR = this.colorEnabled
+      ? this.invertEnabled
+        ? BG_WHITE + FK_FG
+        : FK_FG
+      : this.invertEnabled
+        ? BG_WHITE + FG_BLACK
+        : "";
+    const INVERT_TABLE = this.invertEnabled ? BG_WHITE + FG_BLACK : "";
+    const DEBUG_COLOR = "\x1b[38;5;82m";
+    const SPACING_CORNER_COLOR = "\x1b[38;5;51m";
+    const RESET = "\x1b[0m";
+
     const REL_COLORS = [
-      '\x1b[38;5;75m',   // Light Blue
-      '\x1b[38;5;202m',  // Orange
-      '\x1b[38;5;226m',  // Yellow
-      '\x1b[38;5;201m',  // Magenta
-      '\x1b[38;5;51m',   // Cyan
-      '\x1b[38;5;214m',  // Gold
-      '\x1b[38;5;117m',  // Light Sky Blue
-      '\x1b[38;5;157m',  // Seafoam Green
-      '\x1b[38;5;219m',  // Hot Pink
+      "\x1b[38;5;75m", // Light Blue
+      "\x1b[38;5;202m", // Orange
+      "\x1b[38;5;226m", // Yellow
+      "\x1b[38;5;201m", // Magenta
+      "\x1b[38;5;51m", // Cyan
+      "\x1b[38;5;214m", // Gold
+      "\x1b[38;5;117m", // Light Sky Blue
+      "\x1b[38;5;157m", // Seafoam Green
+      "\x1b[38;5;219m", // Hot Pink
     ];
+
+    // Build PK/FK marker position sets for per-character coloring in invert mode
+    const pkMarkers = new Set<string>();
+    const fkMarkers = new Set<string>();
+
+    if (this.invertEnabled) {
+      for (const td of tableData) {
+        for (const pkIdx of td.pkPositions) {
+          const y = td.pos.y + 3 + pkIdx;
+          // Mark "* " chars: '*' at pos.x+2, ' ' at pos.x+3
+          pkMarkers.add(`${td.pos.x + 2},${y}`);
+          pkMarkers.add(`${td.pos.x + 3},${y}`);
+        }
+        for (const fkIdx of td.fkPositions) {
+          const y = td.pos.y + 3 + fkIdx;
+          // Find "(FK)" in this row
+          for (let x = td.pos.x; x < td.pos.x + td.renderedWidth; x++) {
+            if (
+              charGrid[y] &&
+              charGrid[y][x] === "(" &&
+              charGrid[y][x + 1] === "F" &&
+              charGrid[y][x + 2] === "K" &&
+              charGrid[y][x + 3] === ")"
+            ) {
+              pkMarkers.delete(`${x},${y}`);
+              fkMarkers.add(`${x},${y}`);
+              fkMarkers.add(`${x + 1},${y}`);
+              fkMarkers.add(`${x + 2},${y}`);
+              fkMarkers.add(`${x + 3},${y}`);
+            }
+          }
+        }
+      }
+    }
 
     const result: string[] = [];
     for (let y = 0; y < charGrid.length; y++) {
-      let coloredLine = '';
+      let coloredLine = "";
       let hasContent = false;
 
       for (let x = 0; x < charGrid[y].length; x++) {
@@ -212,42 +314,70 @@ export class ERDRenderer {
         const relId = relMap.get(`${x},${y}`);
 
         if (isTable) {
-          coloredLine += char;
-        } else if (char === '@') {
+          if (this.invertEnabled) {
+            const posKey = `${x},${y}`;
+            if (pkMarkers.has(posKey)) {
+              coloredLine += PK_COLOR + char + RESET;
+            } else if (fkMarkers.has(posKey)) {
+              coloredLine += FK_COLOR + char + RESET;
+            } else {
+              coloredLine += INVERT_TABLE + char + RESET;
+            }
+          } else {
+            coloredLine += char;
+          }
+        } else if (this.colorEnabled && char === "@") {
           coloredLine += DEBUG_COLOR + char + RESET;
-        } else if (tableCornerMarkers?.has(`${x},${y}`)) {
+        } else if (this.colorEnabled && tableCornerMarkers?.has(`${x},${y}`)) {
           coloredLine += DEBUG_COLOR + char + RESET;
-        } else if (spacingCornerMarkers?.has(`${x},${y}`)) {
+        } else if (
+          this.colorEnabled &&
+          spacingCornerMarkers?.has(`${x},${y}`)
+        ) {
           coloredLine += SPACING_CORNER_COLOR + char + RESET;
-        } else if (relId !== undefined && char !== ' ') {
+        } else if (this.colorEnabled && relId !== undefined && char !== " ") {
           const color = REL_COLORS[relId % REL_COLORS.length];
           coloredLine += color + char + RESET;
         } else {
           coloredLine += char;
         }
 
-        if (char !== ' ') hasContent = true;
+        if (char !== " ") hasContent = true;
       }
 
       if (hasContent) {
         let finalLine = coloredLine.trimEnd();
-        
-        // Post-process table-specific markers (PK/FK)
-        if (finalLine.includes('*')) {
-          finalLine = finalLine.replace(/\| \* /g, '| ' + PK_COLOR + '* ' + RESET);
+
+        // Post-process table-specific markers (PK/FK) — only in non-invert mode
+        // In invert mode, PK/FK colors are applied per-character above
+        if (!this.invertEnabled) {
+          if (finalLine.includes("*")) {
+            finalLine = finalLine.replace(
+              /\| \* /g,
+              "| " + PK_COLOR + "* " + RESET,
+            );
+          }
+          if (finalLine.includes("(FK)")) {
+            finalLine = finalLine.replace(/\(FK\)/g, FK_COLOR + "(FK)" + RESET);
+          }
         }
-        if (finalLine.includes('(FK)')) {
-          finalLine = finalLine.replace(/\(FK\)/g, FK_COLOR + '(FK)' + RESET);
-        }
-        
+
         result.push(finalLine);
       }
     }
 
-    return result.join('\n');
+    return result.join("\n");
   }
 
-  private calculateStats(tables: Table[], dbType: string): { dbType: string; tables: number; relationships: number; columns: number } {
+  private calculateStats(
+    tables: Table[],
+    dbType: string,
+  ): {
+    dbType: string;
+    tables: number;
+    relationships: number;
+    columns: number;
+  } {
     const tableCount = tables.length;
     let relationshipCount = 0;
     let columnCount = 0;
@@ -265,15 +395,22 @@ export class ERDRenderer {
     };
   }
 
-  private formatStats(stats: { dbType: string; tables: number; relationships: number; columns: number }): string {
+  private formatStats(stats: {
+    dbType: string;
+    tables: number;
+    relationships: number;
+    columns: number;
+  }): string {
     const labelWidth = 15;
     const lines: string[] = [];
-    lines.push('');
-    lines.push('Schema Stats:');
-    lines.push(`  ${'Database:'.padEnd(labelWidth)} ${stats.dbType}`);
-    lines.push(`  ${'Tables:'.padEnd(labelWidth)} ${stats.tables}`);
-    lines.push(`  ${'Relationships:'.padEnd(labelWidth)} ${stats.relationships}`);
-    lines.push(`  ${'Columns:'.padEnd(labelWidth)} ${stats.columns}`);
-    return lines.join('\n');
+    lines.push("");
+    lines.push("Schema Stats:");
+    lines.push(`  ${"Database:".padEnd(labelWidth)} ${stats.dbType}`);
+    lines.push(`  ${"Tables:".padEnd(labelWidth)} ${stats.tables}`);
+    lines.push(
+      `  ${"Relationships:".padEnd(labelWidth)} ${stats.relationships}`,
+    );
+    lines.push(`  ${"Columns:".padEnd(labelWidth)} ${stats.columns}`);
+    return lines.join("\n");
   }
 }

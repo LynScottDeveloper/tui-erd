@@ -1,15 +1,15 @@
-import { loadConfig, validateConfig, DEFAULT_CONFIG } from '../src/config';
-import * as fs from 'fs';
-import * as path from 'path';
-import * as os from 'os';
+import { loadConfig, validateConfig, DEFAULT_CONFIG } from "../src/config";
+import * as fs from "fs";
+import * as path from "path";
+import * as os from "os";
 
-describe('Config Loader', () => {
+describe("Config Loader", () => {
   const originalCwd = process.cwd();
   const originalHome = os.homedir();
   let tempDir: string;
 
   beforeEach(() => {
-    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tui-erd-test-'));
+    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "tui-erd-test-"));
   });
 
   afterEach(() => {
@@ -17,112 +17,127 @@ describe('Config Loader', () => {
     fs.rmSync(tempDir, { recursive: true, force: true });
   });
 
-  test('returns default values when no config file exists', () => {
+  test("returns default values when no config file exists", () => {
     process.chdir(tempDir);
-    
+
     const config = loadConfig({});
-    
+
     expect(config.maxWidth).toBe(DEFAULT_CONFIG.maxWidth);
     expect(config.color).toBe(DEFAULT_CONFIG.color);
-    expect(config.theme).toBe(DEFAULT_CONFIG.theme);
     expect(config.layout).toBe(DEFAULT_CONFIG.layout);
+    expect(config.invert).toBe(DEFAULT_CONFIG.invert);
   });
 
-  test('loads config from local directory', () => {
+  test("loads config from local directory", () => {
     process.chdir(tempDir);
-    const configPath = path.join(tempDir, '.tui-erd.config.json');
-    fs.writeFileSync(configPath, JSON.stringify({
-      maxWidth: 120,
-      color: false,
-      theme: 'light'
-    }));
-    
+    const configPath = path.join(tempDir, ".tui-erd.config.json");
+    fs.writeFileSync(
+      configPath,
+      JSON.stringify({
+        maxWidth: 120,
+        color: false,
+        invert: true,
+      }),
+    );
+
     const config = loadConfig({});
-    
+
     expect(config.maxWidth).toBe(120);
     expect(config.color).toBe(false);
-    expect(config.theme).toBe('light');
+    expect(config.invert).toBe(true);
   });
 
-  test('CLI overrides config file values', () => {
+  test("CLI overrides config file values", () => {
     process.chdir(tempDir);
-    const configPath = path.join(tempDir, '.tui-erd.config.json');
-    fs.writeFileSync(configPath, JSON.stringify({
-      maxWidth: 120,
-      color: false
-    }));
-    
+    const configPath = path.join(tempDir, ".tui-erd.config.json");
+    fs.writeFileSync(
+      configPath,
+      JSON.stringify({
+        maxWidth: 120,
+        color: false,
+      }),
+    );
+
     const config = loadConfig({
       maxWidth: 100,
-      color: true
+      color: true,
     });
-    
+
     expect(config.maxWidth).toBe(100);
     expect(config.color).toBe(true);
   });
 
-  test('ignores invalid config properties', () => {
+  test("ignores invalid config properties", () => {
     process.chdir(tempDir);
-    const configPath = path.join(tempDir, '.tui-erd.config.json');
-    fs.writeFileSync(configPath, JSON.stringify({
-      maxWidth: 120,
-      invalidProp: 'should be ignored',
-      theme: 'light'
-    }));
-    
+    const configPath = path.join(tempDir, ".tui-erd.config.json");
+    fs.writeFileSync(
+      configPath,
+      JSON.stringify({
+        maxWidth: 120,
+        invalidProp: "should be ignored",
+        invert: true,
+      }),
+    );
+
     const config = loadConfig({});
-    
+
     expect(config.maxWidth).toBe(120);
-    expect(config.theme).toBe('light');
+    expect(config.invert).toBe(true);
     expect((config as Record<string, unknown>).invalidProp).toBeUndefined();
   });
 
-  test('uses default theme if invalid theme specified', () => {
+  test("defaults invert to false if not specified", () => {
     process.chdir(tempDir);
-    const configPath = path.join(tempDir, '.tui-erd.config.json');
-    fs.writeFileSync(configPath, JSON.stringify({
-      theme: 'invalid-theme'
-    }));
-    
+    const configPath = path.join(tempDir, ".tui-erd.config.json");
+    fs.writeFileSync(
+      configPath,
+      JSON.stringify({
+        maxWidth: 100,
+      }),
+    );
+
     const config = loadConfig({});
-    
-    expect(config.theme).toBe('dark');
+
+    expect(config.invert).toBe(false);
   });
 
-  test('defaults maxWidth to 80 if invalid value', () => {
+  test("defaults maxWidth to 80 if invalid value", () => {
     process.chdir(tempDir);
-    const configPath = path.join(tempDir, '.tui-erd.config.json');
-    fs.writeFileSync(configPath, JSON.stringify({
-      maxWidth: 'not-a-number'
-    }));
-    
+    const configPath = path.join(tempDir, ".tui-erd.config.json");
+    fs.writeFileSync(
+      configPath,
+      JSON.stringify({
+        maxWidth: "not-a-number",
+      }),
+    );
+
     const config = loadConfig({});
-    
+
     expect(config.maxWidth).toBe(80);
   });
 });
 
-describe('validateConfig', () => {
-  test('returns only valid keys', () => {
+describe("validateConfig", () => {
+  test("returns only valid keys", () => {
     const input = {
       maxWidth: 100,
       color: false,
-      invalid: 'value',
-      theme: 'light'
+      invalid: "value",
+      invert: true,
     };
-    
+
     const result = validateConfig(input);
-    
+
     expect(Object.keys(result)).toHaveLength(3);
     expect(result.maxWidth).toBe(100);
     expect(result.color).toBe(false);
-    expect(result.theme).toBe('light');
+    expect(result.invert).toBe(true);
     expect((result as Record<string, unknown>).invalid).toBeUndefined();
   });
 
-  test('handles empty input', () => {
+  test("handles empty input", () => {
     const result = validateConfig({});
-    
+
     expect(result).toEqual({});
   });
 });

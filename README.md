@@ -9,7 +9,7 @@ A Terminal UI Entity-Relationship Diagram generator that visualizes SQL database
 - **Multiple Layout Options**:
   - `spaced`: Full-width layout with uniform grid spacing between tables
   - `compact`: Minimal spacing layout for compact diagrams
-- **Theme Support**: Toggle between dark and light themes
+- **Invert Mode**: Switch between dark (default) and light theme using `--invert`
 - **Custom Width Control**: Set maximum diagram width (default: 80 columns)
 - **Relationship Lines**: Visual connectors showing table relationships with cardinality indicators
 - **Debug Mode**: Visualize grid cells and checkpoints for debugging layout issues
@@ -35,8 +35,8 @@ tui-erd -f sample/sqlite-schema.sql
 # Generate with color support
 tui-erd -f sample/sqlite-schema.sql --color
 
-# Use dark theme
-tui-erd -f sample/sqlite-schema.sql --theme dark
+# Use light theme (invert colors)
+tui-erd -f sample/sqlite-schema.sql --invert
 
 # Set custom width
 tui-erd -f sample/sqlite-schema.sql --max-width 100
@@ -56,19 +56,19 @@ NODE_ENV=development tui-erd -f sample/sqlite-schema.sql --debug
 
 ### Command Line Options
 
-| Option                  | Short | Description                                              |
-| ----------------------- | ----- | -------------------------------------------------------- |
-| `-f, --file <path>`     | `-f`  | Path to SQL schema file                                  |
-| `-t, --type <type>`     | `-t`  | Database type: sqlite, mysql, postgres, oracle, mariadb  |
-| `-c, --color <on|off>`  | `-c`  | Enable/disable color output                              |
-| `-s, --stats <on|off>`  | `-s`  | Enable/disable stats display                             |
-| `-i, --invert <bool>`   | `-i`  | Invert colors: false=dark (default), true=light           |
-| `-w, --max-width <columns>` | `-w` | Maximum diagram width in columns (default: 80)          |
-| `-l, --layout <type>`   | `-l`  | Layout: spaced (default), compact                        |
-| `-r, --random <bool>`   | `-r`  | Enable/disable random layout optimization (default: on) |
-| `-d, --debug`           | `-d`  | Show debug markers (dev mode only)                      |
-| `-v, --version`          | `-v` | Output version number                                    |
-| `-h, --help`            | -     | Show help message                                        |
+| Option                      | Short | Description                                             |
+| --------------------------- | ----- | ------------------------------------------------------- | ---------------------------- |
+| `-f, --file <path>`         | `-f`  | Path to SQL schema file                                 |
+| `-t, --type <type>`         | `-t`  | Database type: sqlite, mysql, postgres, oracle, mariadb |
+| `-c, --color <on            | off>` | `-c`                                                    | Enable/disable color output  |
+| `-s, --stats <on            | off>` | `-s`                                                    | Enable/disable stats display |
+| `-i, --invert <bool>`       | `-i`  | Invert colors: false=dark (default), true=light         |
+| `-w, --max-width <columns>` | `-w`  | Maximum diagram width in columns (default: 80)          |
+| `-l, --layout <type>`       | `-l`  | Layout: spaced (default), compact                       |
+| `-r, --random <bool>`       | `-r`  | Enable/disable random layout optimization (default: on) |
+| `-d, --debug`               | `-d`  | Show debug markers (dev mode only)                      |
+| `-v, --version`             | `-v`  | Output version number                                   |
+| `-h, --help`                | -     | Show help message                                       |
 
 ## Examples
 

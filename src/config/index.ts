@@ -1,18 +1,18 @@
-import * as path from 'path';
-import * as fs from 'fs';
-import * as os from 'os';
-import { Config } from '../types';
+import * as path from "path";
+import * as fs from "fs";
+import * as os from "os";
+import { Config } from "../types";
 
 const DEFAULT_CONFIG: Config = {
   maxWidth: 80,
   color: true,
   stats: false,
-  theme: 'dark',
-  layout: 'spaced',
+  layout: "spaced",
   debug: false,
+  invert: false,
 };
 
-const CONFIG_FILENAME = '.tui-erd.config.json';
+const CONFIG_FILENAME = ".tui-erd.config.json";
 
 export function findConfigFile(): string | null {
   const localPath = path.join(process.cwd(), CONFIG_FILENAME);
@@ -34,10 +34,12 @@ export function loadConfig(cliOverrides: Partial<Config> = {}): Config {
 
   if (configFile) {
     try {
-      const content = fs.readFileSync(configFile, 'utf-8');
+      const content = fs.readFileSync(configFile, "utf-8");
       fileConfig = JSON.parse(content);
     } catch (err) {
-      console.error(`Warning: Failed to parse config file: ${(err as Error).message}`);
+      console.error(
+        `Warning: Failed to parse config file: ${(err as Error).message}`,
+      );
     }
   }
 
@@ -53,20 +55,17 @@ export function loadConfig(cliOverrides: Partial<Config> = {}): Config {
   if (cliOverrides.stats !== undefined) {
     result.stats = cliOverrides.stats;
   }
-  if (cliOverrides.theme !== undefined) {
-    result.theme = cliOverrides.theme;
-  }
   if (cliOverrides.layout !== undefined) {
-    result.layout = cliOverrides.layout as 'spaced' | 'compact';
+    result.layout = cliOverrides.layout as "spaced" | "compact";
   }
   if (cliOverrides.debug !== undefined) {
     result.debug = cliOverrides.debug;
   }
-
-  if (!['dark', 'light'].includes(result.theme)) {
-    result.theme = 'dark';
+  if (cliOverrides.invert !== undefined) {
+    result.invert = cliOverrides.invert;
   }
-  if (typeof result.maxWidth !== 'number' || result.maxWidth < 40) {
+
+  if (typeof result.maxWidth !== "number" || result.maxWidth < 40) {
     result.maxWidth = 80;
   }
 
@@ -74,7 +73,14 @@ export function loadConfig(cliOverrides: Partial<Config> = {}): Config {
 }
 
 export function validateConfig(config: Partial<Config>): Partial<Config> {
-  const validKeys: (keyof Config)[] = ['maxWidth', 'color', 'stats', 'theme', 'layout', 'debug'];
+  const validKeys: (keyof Config)[] = [
+    "maxWidth",
+    "color",
+    "stats",
+    "layout",
+    "debug",
+    "invert",
+  ];
   const result: Partial<Config> = {};
 
   for (const key of validKeys) {
@@ -89,16 +95,16 @@ export function validateConfig(config: Partial<Config>): Partial<Config> {
 export interface ConfigSchema {
   maxWidth: { type: string; default: number };
   color: { type: string; default: boolean };
-  theme: { type: string; enum: string[]; default: string };
   layout: { type: string; default: string };
+  invert: { type: string; default: boolean };
 }
 
 export function getConfigSchema(): ConfigSchema {
   return {
-    maxWidth: { type: 'number', default: 80 },
-    color: { type: 'boolean', default: true },
-    theme: { type: 'string', enum: ['dark', 'light'], default: 'dark' },
-    layout: { type: 'string', default: 'auto' },
+    maxWidth: { type: "number", default: 80 },
+    color: { type: "boolean", default: true },
+    layout: { type: "string", default: "spaced" },
+    invert: { type: "boolean", default: false },
   };
 }
 

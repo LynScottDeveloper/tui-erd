@@ -7,7 +7,14 @@ import { LayoutEngine } from "../../layout/layout-engine";
 import { ERDRenderer } from "../../renderer/erd-renderer";
 import { parseBooleanValue } from "../../utils/boolean-parser";
 
-const SUPPORTED_DATABASES = ['sqlite', 'mysql', 'postgres', 'oracle', 'sqlserver', 'mariadb'];
+const SUPPORTED_DATABASES = [
+  "sqlite",
+  "mysql",
+  "postgres",
+  "oracle",
+  "sqlserver",
+  "mariadb",
+];
 
 function error(message: string): never {
   console.error(`Error: ${message}`);
@@ -19,14 +26,17 @@ export const renderAction = {
   execute(opts: CLIOptions): void {
     const colorValue = parseBooleanValue(opts.color);
     const statsValue = parseBooleanValue(opts.stats);
+    const invertValue = parseBooleanValue(opts.invert);
 
     const cliArgs = {
       maxWidth: opts.maxWidth ? parseInt(opts.maxWidth, 10) : undefined,
       color: colorValue,
       stats: statsValue,
-      theme: opts.theme as "dark" | "light" | undefined,
-      layout: (opts.layout === 'compact' ? 'compact' : 'spaced') as 'spaced' | 'compact',
+      layout: (opts.layout === "compact" ? "compact" : "spaced") as
+        | "spaced"
+        | "compact",
       debug: opts.debug,
+      invert: invertValue,
     };
 
     const config = loadConfig(cliArgs);
@@ -37,7 +47,9 @@ export const renderAction = {
     }
 
     if (!SUPPORTED_DATABASES.includes(opts.type)) {
-      error(`Unsupported database type: ${opts.type}. Supported: ${SUPPORTED_DATABASES.join(', ')}`);
+      error(
+        `Unsupported database type: ${opts.type}. Supported: ${SUPPORTED_DATABASES.join(", ")}`,
+      );
     }
 
     let sqlContent: string;
@@ -60,16 +72,17 @@ export const renderAction = {
       layout: config.layout,
     });
 
-    const { positions, grid } = parseBooleanValue(opts.random) !== false
-      ? layoutEngine.getBestLayout(ir.tables)
-      : layoutEngine.layout(ir.tables);
+    const { positions, grid } =
+      parseBooleanValue(opts.random) !== false
+        ? layoutEngine.getBestLayout(ir.tables)
+        : layoutEngine.layout(ir.tables);
 
     const renderer = new ERDRenderer({
       color: config.color,
       stats: config.stats,
-      theme: config.theme,
       debug: config.debug,
       layout: config.layout,
+      invert: config.invert,
     });
 
     const output = renderer.render(ir.tables, positions, grid, {
