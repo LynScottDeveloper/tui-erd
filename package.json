@@ -1,5 +1,5 @@
 {
-  "name": "tui-erd",
+  "name": "@zyc-apps/tui-erd",
   "version": "1.0.0",
   "description": "Terminal ER Diagram Generator - Parse SQL schemas and render ERDs in the terminal",
   "author": "Lyn Scott",
