@@ -1,4 +1,4 @@
-import { Column, ForeignKey, Table, IR } from "../types";
+import { Column, ForeignKey, Table, IR, TypeDefinition, IndexDefinition } from "../types";
 
 export type DatabaseType =
   | "sqlite"
@@ -28,6 +28,31 @@ export abstract class SqlParser {
   }
 
   abstract parse(sqlContent: string): IR;
+
+  protected extractTypeStatements(statements: string[]): string[] {
+    return statements.filter((stmt) => /^CREATE\s+TYPE\b/i.test(stmt));
+  }
+
+  protected extractIndexStatements(statements: string[]): string[] {
+    return statements.filter((stmt) => /^CREATE\s+(?:UNIQUE\s+)?INDEX\b/i.test(stmt));
+  }
+
+  protected abstract parseType(statement: string): TypeDefinition | null;
+
+  protected parseIndex(statement: string): IndexDefinition | null {
+    const match = statement.match(
+      /CREATE\s+(UNIQUE\s+)?INDEX\s+(?:IF\s+NOT\s+EXISTS\s+)?([`"'\w.]+)\s+ON\s+([`"'\w.]+)\s*\(([^)]+)\)/i,
+    );
+    if (match) {
+      return {
+        unique: !!match[1],
+        name: match[2].replace(/[`"']/g, ""),
+        table: match[3].replace(/[`"']/g, ""),
+        columns: match[4].split(",").map((c) => c.trim().replace(/[`"']/g, "")),
+      };
+    }
+    return null;
+  }
 
   /**
    * Extracts individual SQL statements from a raw SQL string,
@@ -115,6 +140,45 @@ export abstract class SqlParser {
               type: "INTEGER",
             });
           }
+        }
+      }
+    }
+  }
+
+  protected resolveIndexes(tables: Table[], indexes: IndexDefinition[]): void {
+    const tableMap = new Map<string, Table>();
+    for (const table of tables) {
+      tableMap.set(table.name.toLowerCase(), table);
+    }
+
+    for (const idx of indexes) {
+      const dbTable = tableMap.get(idx.table.toLowerCase());
+      if (dbTable) {
+        for (const colName of idx.columns) {
+          const dbCol = dbTable.columns.find(c => c.name.toLowerCase() === colName.toLowerCase());
+          if (dbCol) {
+            dbCol.indexed = true;
+            dbCol.indexName = idx.name;
+          }
+        }
+      }
+    }
+  }
+
+  protected resolveCustomTypes(tables: Table[], customTypes: TypeDefinition[]): void {
+    const typeMap = new Map<string, TypeDefinition>();
+    for (const ct of customTypes) {
+      typeMap.set(ct.name.toLowerCase(), ct);
+    }
+
+    for (const table of tables) {
+      for (const col of table.columns) {
+        // Handle ENUM vs basic types. Type matching could be tricky with sizing e.g. VARCHAR(255).
+        // Custom types are usually exact names.
+        const cType = col.type.toLowerCase().split('(')[0].trim();
+        const tDef = typeMap.get(cType);
+        if (tDef) {
+          col.customType = tDef;
         }
       }
     }

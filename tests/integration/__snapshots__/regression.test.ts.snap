@@ -25,139 +25,52 @@ Schema Stats:
   Columns:        13"
 `;
 
-exports[`Regression Tests renders mariadb-schema.sql correctly 1`] = `
+exports[`Regression Tests renders full-postgres-schema.sql correctly 1`] = `
 "
 
-                                 customer_id
-+------------+               +-----------------+              +------------------+
-| CUSTOMERS  |               | ORDER_ITEMS     |              | ORDERS           |
-+------------+               +-----------------+   order_id   +------------------+
-| * id       |-<------       | * id            |       ------>| * id             |
-| first_name |       +       | order_id (FK)   |-*-----|-----*| customer_id (FK) |
-| last_name  |       |+-----*| product_id (FK) |      |+      | status           |
-| email      |       ||      | quantity        |      |       | total            |
-+------------+       ||      | price           |      |       +------------------+
-                     ||      +-----------------+      |
-                     ||                               |
-                     ||                               |
-                     || product_id                    |
-                     +|---------------+---------------+
-                      +
-                      |
-                      |      +------------------+
-+-------------+       |      | PRODUCTS         |
-| CATEGORIES  |       |      +------------------+
-+-------------+       ------>| * id             |
-| * id        |-<----+|-----*| category_id (FK) |
-| name        |  categ+ry_id | name             |
-| description |              | price            |
-+-------------+              | stock            |
-                             +------------------+
-
-
-Schema Stats:
-  Database:       mariadb
-  Tables:         5
-  Relationships:  4
-  Columns:        21"
-`;
-
-exports[`Regression Tests renders mini-store-postgres-schema.sql correctly 1`] = `
-"
-
-                                  +----------------+
-                                  | ORDERS         |
-                      order_id    +----------------+
-+-----------------+      -------->| * id           |             +---------------+
-| ORDER_DETAILS   |      ||------*| store_id (FK)  |             | LOGS          |
-+-----------------+      ||       | client_id (FK) |-*---|       +---------------+
-| * id            |      ||       | order_number   |     |       | * id          |
-| order_id (FK)   |-*----+|       | total          |    +|       | log_type      |
-| product_id (FK) |-*-------|----*| user_id (FK)   |    |+       | description   |
-| quantity        |       |+|     | tip            |    ||+-----*| user_id (FK)  |
-| price           |       ||+     | total_discount |    |-------*| store_id (FK) |
-| created_at      |       |||     | total_charges  |    |||      | created_at    |
-+-----------------+       |||     | status         |    |||      +---------------+
-                          |||     | payment_method |    |||
-                          |||     | created_at     |    |||
-                          |||     +----------------+    |||
-              product_id  |||                           |||
-                          |||                           |||client_id
-                         +--+                           +||
-                         |+|                            |+|
-                         ||+                            ||+
-                         |||                            |||
-+------------------+     |||                            |||
-| PRODUCTS         |     |||                            |||
-+------------------+     |||                            |||
-| * id             |-<---|||  store_id                  |||
-| store_id (FK)    |-*--||||ategory_id          store_id|||      +---------------+
-| sku              |    ||||      +---------------+     |||      | CLIENTS       |
-| name             |    ||||      | CATEGORIES    |     |||      +---------------+
-| description      |    ||||      +---------------+     |-|----->| * id          |
-| variant          |    ++||----->| * id          |    ++||-----*| store_id (FK) |
-| price            |     ++|      | store_id (FK) |-*--|++|      | name          |
-| cost             |     |+|      | name          |    | +|      | email         |
-| category_id (FK) |-*---|-|      | active        |    | ||      | phone         |
-| unit             |     ||++     | created_at    |    | |++     | address       |
-| stock            |     || |     | updated_at    |    | |||     | notes         |
-| stock_required   |     || |     +---------------+    | |||     | created_at    |
-| active           |     || |                          | |||     | updated_at    |
-| discountable     |     || |                          | |||     +---------------+
-| chargeable       |     || |tore_id                   | |||
-| created_at       |     || |         user_id          | |||
-| updated_at       |     || |                 store_id | |||
-+------------------+     || |                   store_i| |||
-                 user_id || |                          | |||
-                         || |                          | |||
-                         +--+                          |+--+
-                         |+                            ||+|
-                         |-+                           +---+
-                         |||                            ||||
-                         |||       +-------------+      ||||
-+---------------+        |||       | STORES      |      ||||     +---------------+
-| DISCOUNTS     |        |||       +-------------+      ||||     | CHARGES       |
-+---------------+       ---------->| * id        |-*----|--|     +---------------+
-| * id          |       ||||       | name        |     |||||     | * id          |
-| store_id (FK) |-*-----+|||       | description |     +---+----*| store_id (FK) |
-| name          |store_id|-+       | phone       |      |||      | name          |
-| value         |        |||       | email       |      |+|      | rate          |
-| discount_type |        |++       | address     |      | +      | active        |
-| active        |        +--+      | notes       |   sto+--+d    | created_at    |
-| created_at    |         | |      | owner_id    |         |     | updated_at    |
-| updated_at    |         | |      | created_at  |         |     +---------------+
-+---------------+         | |      | updated_at  |         |
-                          |s|ore_id+-------------+         |
-                          | |                              |
-                          | |                              |
-                         +| |                              |
-                         |----------------+--------------+-+
-                         ||++
-                         |||
-+---------------+        |||
-| USERS         |        |||
-+---------------+        |||
-| * id          |-*---------
-| store_id (FK) |-*------|||
-| name          |        |||
-| email         |        +||
-| password      |         +|
-| active        |          +
-| token         |
-| role          |
-| created_at    |
-| updated_at    |
++--------------+
+| POSTS        |
++--------------+      post_id
+| * id         |-<---------       +--------------+                 +-------------+
+| user_id (FK) |-*-------||       | POST_TAGS    |                 | TAGS        |
+| title        |         ||       +--------------+     tag_id      +-------------+
+| content      |         ||------*| post_id (FK) |       --------->| * id        |
+| rating       |         +|       | tag_id (FK)  |-*-----+         | name        |
+| is_published |         |+       | assigned_at  |                 | description |
+| published_at |         |        +--------------+                 | created_at  |
+| view_count   |         |                                         +-------------+
+| extra_data   |         |
+| created_at   |         |
++--------------+         |
+             user_id     |
+                         |
+                         |
+                         +
+                         |
+                         |
++---------------+        |        +--------------+
+| USERS         |        |        | PROFILES     |
++---------------+     use|_id     +--------------+
+| * id          |-<--------       | * id         |
+| email         |        ||------*| user_id (FK) |
+| password_hash |        ||       | full_name    |
+| status        |        ||       | bio          |
+| age           |        ++       | birth_date   |
+| balance       |                 | website      |
+| is_verified   |                 | location     |
+| preferences   |                 | updated_at   |
+| tags          |                 +--------------+
 +---------------+
 
 
 Schema Stats:
-  Database:       mini
-  Tables:         10
-  Relationships:  14
-  Columns:        91"
+  Database:       full
+  Tables:         5
+  Relationships:  4
+  Columns:        34"
 `;
 
-exports[`Regression Tests renders mysql-schema.sql correctly 1`] = `
+exports[`Regression Tests renders mariadb-schema.sql correctly 1`] = `
 "
 
 +-------------+                   +------------------+              +------------+
@@ -186,13 +99,101 @@ exports[`Regression Tests renders mysql-schema.sql correctly 1`] = `
 
 
 Schema Stats:
-  Database:       mysql
+  Database:       mariadb
   Tables:         5
   Relationships:  4
   Columns:        21"
 `;
 
-exports[`Regression Tests renders oracle-schema.sql correctly 1`] = `
+exports[`Regression Tests renders mini-store-postgres-schema.sql correctly 1`] = `
+"
+
++---------------+                                                +---------------+
+| DISCOUNTS     |                +-----------------+             | CLIENTS       |
++---------------+                | ORDER_DETAILS   |             +---------------+
+| * id          |                +-----------------+             | * id          ||<
+| store_id (FK) |-*--------|     | * id            |    |-------*| store_id (FK) ||
+| name          |          |     | order_id (FK)   |-*---|       | name          ||
+| value         |         +|----*| product_id (FK) |    +|       | email         ||
+| discount_type |         |+     | quantity        |    |+       | phone         ||
+| active        |         ||     | price           |    ||       | address       ||
+| created_at    |         ||     | created_at      |    ||       | notes         ||
+| updated_at    |         ||     +-----------------+    ||       | created_at    ||
++---------------+         ||                            ||       | updated_at    ||
+                          ||                            ||       +---------------+|
+                          ||                            ||                        |
+                product_id||                            ||store_id                |client_id
+                 store_id ||                            || order_id               |
+                          +|                            +|                        |
+                          |+                            |+                        |
+                          ||                            ||                        |
++------------------+      ||                            ||                        |
+| PRODUCTS         |      ||                            ||store_id                |
++------------------+      ||                            ||      +----------------+|
+| * id             |-<-----|-id    +-------------+      ||      | ORDERS         ||
+| store_id (FK)    |-*----|||      | STORES      |      ||      +----------------+|
+| sku              |      |||      +-------------+    --------->| * id           ||
+| name             |    ---|------>| * id        |-*-----------*| store_id (FK)  ||
+| description      |    | ||||     | name        |    |||||     | client_id (FK) |+*
+| variant          |    ++||||     | description |    +--+|     | order_number   |
+| price            |     |||||     | phone       |     +|||     | total          |
+| cost             |     |||||     | email       |      |||----*| user_id (FK)   |
+| category_id (FK) |-*---|||||     | address     |      ++|     | tip            |
+| unit             |     |+|+|     | notes       |      | |     | total_discount |
+| stock            |     ||+-+     | owner_id    |     +--+     | total_charges  |
+| stock_required   |     ||        | created_at  |     || |     | status         |
+| active           |     ||        | updated_at  |     || |     | payment_method |
+| discountable     |     ||        +-------------+     || |     | created_at     |
+| chargeable       |     ||                            || |     +----------------+
+| created_at       |     ||                   store_id || |
+| updated_at       |     ||store_id                    || |
++------------------+     ||                            || |user_id
+                         ||                            || |
+                         ||                            || |
+                         +|                            +--+
+                         |+                     store_id+ |
+                         |-+                            |+|
+                         |||tore_id                     |||
+             category_id |||      +---------------+     |||
++---------------+        |||      | USERS         |     |||
+| CHARGES       |        |||      +---------------+     |||      +---------------+
++---------------+        |||      | * id          |-*-----|      | LOGS          |
+| * id          |        |||      | store_id (FK) |-*--||||      +---------------+
+| store_id (FK) |-*------|||      | name          |    ||||      | * id          |
+| name          |        +||      | email         |    +|||      | log_type      |
+| rate          |         +|      | password      |    |+||      | description   |
+| active        |         |+      | active        |    |--|-----*| user_id (FK)  |
+| created_at    |         ||      | token         |    use+-----*| store_id (FK) |
+| updated_at    |         ||      | role          |              | created_at    |
++---------------+         ||      | created_at    |              +---------------+
+                          ||      | updated_at    |
+                          ||      +---------------+
+                          ||
+                          ||
+                          ||
+                          +|
+                          |+
+                          ||
++---------------+         ||
+| CATEGORIES    |         ||
++---------------+         ||
+| * id          |-<---------
+| store_id (FK) |-*-------||
+| name          |         +|
+| active        |          +
+| created_at    |
+| updated_at    |
++---------------+
+
+
+Schema Stats:
+  Database:       mini
+  Tables:         10
+  Relationships:  14
+  Columns:        91"
+`;
+
+exports[`Regression Tests renders mysql-schema.sql correctly 1`] = `
 "
 
 +------------+                    +------------------+
@@ -222,13 +223,13 @@ exports[`Regression Tests renders oracle-schema.sql correctly 1`] = `
 
 
 Schema Stats:
-  Database:       oracle
+  Database:       mysql
   Tables:         5
   Relationships:  4
   Columns:        21"
 `;
 
-exports[`Regression Tests renders postgres-schema.sql correctly 1`] = `
+exports[`Regression Tests renders oracle-schema.sql correctly 1`] = `
 "
 
 +------------+                                                +------------------+
@@ -258,13 +259,13 @@ exports[`Regression Tests renders postgres-schema.sql correctly 1`] = `
 
 
 Schema Stats:
-  Database:       postgres
+  Database:       oracle
   Tables:         5
   Relationships:  4
   Columns:        21"
 `;
 
-exports[`Regression Tests renders sqlite-schema.sql correctly 1`] = `
+exports[`Regression Tests renders postgres-schema.sql correctly 1`] = `
 "
 
 +------------+                    +------------------+
@@ -294,13 +295,13 @@ exports[`Regression Tests renders sqlite-schema.sql correctly 1`] = `
 
 
 Schema Stats:
-  Database:       sqlite
+  Database:       postgres
   Tables:         5
   Relationships:  4
   Columns:        21"
 `;
 
-exports[`Regression Tests renders sqlserver-schema.sql correctly 1`] = `
+exports[`Regression Tests renders sqlite-schema.sql correctly 1`] = `
 "
 
                                  customer_id
@@ -328,6 +329,41 @@ exports[`Regression Tests renders sqlserver-schema.sql correctly 1`] = `
 | description |              | price            |
 +-------------+              | stock            |
                              +------------------+
+
+
+Schema Stats:
+  Database:       sqlite
+  Tables:         5
+  Relationships:  4
+  Columns:        21"
+`;
+
+exports[`Regression Tests renders sqlserver-schema.sql correctly 1`] = `
+"
+
++------------------+              +-----------------+
+| PRODUCTS         |              | ORDER_ITEMS     |              +-------------+
++------------------+  product_id  +-----------------+              | CATEGORIES  |
+| * id             |-<---+        | * id            |              +-------------+
+| category_id (FK) |-*---|+|-----*| order_id (FK)   |      +------>| * id        |
+| name             |     |-------*| product_id (FK) |      |       | name        |
+| price            |      ||      | quantity        |      |       | description |
+| stock            |      ||      | price           |      |       +-------------+
++------------------+      ||      +-----------------+      |
+                          ||          category_id          |
+                          ||                               |
+                          ||  order_id                     |
+                          +|---------------+---------------+
+                           +
+                           |
++------------+             |      +------------------+
+| CUSTOMERS  |             |      | ORDERS           |
++------------+     customer|id    +------------------+
+| * id       |-<----------------->| * id             |
+| first_name |            +|-----*| customer_id (FK) |
+| last_name  |             +      | status           |
+| email      |                    | total            |
++------------+                    +------------------+
 
 
 Schema Stats:

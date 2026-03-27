@@ -1,4 +1,4 @@
-import { IR, Table } from '../../types';
+import { IR, Table, TypeDefinition, IndexDefinition } from '../../types';
 import { SqlParser } from '../base-parser';
 
 export class MariadbAdapter extends SqlParser {
@@ -8,7 +8,19 @@ export class MariadbAdapter extends SqlParser {
 
   parse(sqlContent: string): IR {
     const tables: Table[] = [];
+    const customTypes: TypeDefinition[] = [];
+    const indexes: IndexDefinition[] = [];
     const statements = this.extractStatements(sqlContent);
+
+    for (const statement of this.extractTypeStatements(statements)) {
+      const parsedType = this.parseType(statement);
+      if (parsedType) customTypes.push(parsedType);
+    }
+
+    for (const statement of this.extractIndexStatements(statements)) {
+      const parsedIndex = this.parseIndex(statement);
+      if (parsedIndex) indexes.push(parsedIndex);
+    }
 
     for (const statement of statements) {
       const tableName = this.parseTableName(statement);
@@ -23,7 +35,9 @@ export class MariadbAdapter extends SqlParser {
     }
 
     this.resolveForeignKeys(tables);
-    return { tables };
+    this.resolveIndexes(tables, indexes);
+    this.resolveCustomTypes(tables, customTypes);
+    return { tables, customTypes, indexes };
   }
 
   protected parseColumn(colDef: string): { name: string; type: string } | null {
@@ -70,5 +84,16 @@ export class MariadbAdapter extends SqlParser {
     }
 
     return colType;
+  }
+
+  protected parseType(statement: string): TypeDefinition | null {
+    const match = statement.match(/CREATE\s+(?:OR\s+REPLACE\s+)?TYPE\s+([`"'\w.]+)/i);
+    if (match) {
+      return {
+        name: match[1].replace(/[`"']/g, ''),
+        kind: 'UNKNOWN',
+      };
+    }
+    return null;
   }
 }

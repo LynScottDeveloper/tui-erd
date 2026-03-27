@@ -2,7 +2,7 @@
 
 CREATE TABLE categories (
     id NUMBER(10) GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    name VARCHAR2(100) NOT NULL,
+    name VARCHAR2(100) NOT NULL UNIQUE,
     description CLOB
 );
 
@@ -39,3 +39,6 @@ CREATE TABLE order_items (
     CONSTRAINT fk_item_order FOREIGN KEY (order_id) REFERENCES orders(id),
     CONSTRAINT fk_item_product FOREIGN KEY (product_id) REFERENCES products(id)
 );
+
+CREATE INDEX idx_products_category ON products(category_id);
+CREATE INDEX idx_orders_customer ON orders(customer_id);

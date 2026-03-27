@@ -92,8 +92,14 @@ export class TableRenderer {
   }
 
   calculateDetailHeight(table: Table): number {
-    // top border + header + separator + header-row + separator + columns + bottom border
-    return 3 + 2 + table.columns.length + 1;
+    let extraRows = 0;
+    for (const col of table.columns) {
+      if (col.customType && (col.customType.kind === "ENUM" || col.customType.kind === "ALIAS")) {
+        extraRows++;
+      }
+    }
+    // top border + header + separator + header-row + separator + columns + extraRows + bottom border
+    return 3 + 2 + table.columns.length + extraRows + 1;
   }
 
   render(
@@ -238,6 +244,16 @@ export class TableRenderer {
         defaultStr,
       );
       lines.push("|" + row + "|");
+
+      if (col.customType) {
+        if (col.customType.kind === "ENUM" && col.customType.values) {
+          const typeLine = `  ↳ ENUM: ${col.customType.values.join(", ")}`;
+          lines.push("|" + typeLine.padEnd(totalWidth) + "|");
+        } else if (col.customType.kind === "ALIAS" && col.customType.baseType) {
+          const typeLine = `  ↳ ALIAS: ${col.customType.baseType}`;
+          lines.push("|" + typeLine.padEnd(totalWidth) + "|");
+        }
+      }
     }
 
     lines.push(horizontalLine);

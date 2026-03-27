@@ -11,6 +11,7 @@ export interface Column {
   indexed?: boolean;
   indexName?: string;
   defaultValue?: string;
+  customType?: TypeDefinition;
 }
 
 export interface ForeignKey {
@@ -90,8 +91,24 @@ export interface TableInterface {
   getReferencedBy(): string[];
 }
 
+export interface TypeDefinition {
+  name: string;
+  kind: string;
+  values?: string[];
+  baseType?: string;
+}
+
+export interface IndexDefinition {
+  name: string;
+  table: string;
+  columns: string[];
+  unique: boolean;
+}
+
 export interface IR {
   tables: Table[];
+  customTypes?: TypeDefinition[];
+  indexes?: IndexDefinition[];
 }
 
 export interface TablePosition {
