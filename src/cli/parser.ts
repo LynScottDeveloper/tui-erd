@@ -20,7 +20,7 @@ export function parseArgs(): CLIOptions {
   program
     .name(APP_NAME)
     .description(APP_DESCRIPTION)
-    .version(APP_VERSION)
+    .version(APP_VERSION, "-v, --version")
     .requiredOption("-f, --file <path>", "Path to SQL schema file")
     .option(
       "-t, --type <type>",
@@ -65,4 +65,8 @@ export function hasHelpFlag(): boolean {
   return process.argv.some(
     (arg) => arg === "-h" || arg === "--help" || arg === "/?",
   );
+}
+
+export function hasVersionFlag(): boolean {
+  return process.argv.some((arg) => arg === "-v" || arg === "--version");
 }
