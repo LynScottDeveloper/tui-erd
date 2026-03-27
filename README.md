@@ -17,8 +17,10 @@ A Terminal UI Entity-Relationship Diagram generator that visualizes SQL database
 
 ## Installation
 
+[https://www.npmjs.com/package/@zyc-apps/tui-erd](https://www.npmjs.com/package/@zyc-apps/tui-erd?activeTab=readme)
+
 ```bash
-npm install -g tui-erd
+npm install -g @zyc-apps/tui-erd
 ```
 
 ## Usage
